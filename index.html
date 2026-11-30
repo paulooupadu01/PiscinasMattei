@@ -388,10 +388,10 @@
 
                 <div class="flex items-center justify-between px-1 text-xs">
                     <span id="base-results-label" class="font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">0 clientes na carteira</span>
-                    <span class="text-[11px] text-slate-400">Toque nos meses (Jan–Dez) p/ quitar</span>
+                    <span class="text-[11px] text-slate-400">Toque no cliente para detalhes e ações</span>
                 </div>
 
-                <div id="base-clients-list" class="space-y-3.5"></div>
+                <div id="base-clients-list" class="space-y-2.5"></div>
             </section>
 
             <!-- ============================================================= -->
@@ -828,6 +828,13 @@
         </div>
     </div>
 
+    <!-- MODAL DETALHES E AÇÕES DO CLIENTE (ABERTO AO TOCAR NO CARD DA LISTA) -->
+    <div id="client-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
+        <div class="min-h-full flex items-center justify-center">
+            <div id="client-detail-card" class="bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-[#1e293b] rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl my-4"></div>
+        </div>
+    </div>
+
     <!-- MODAL CADASTRO / EDIÇÃO DE CLIENTE -->
     <div id="client-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
@@ -1036,25 +1043,26 @@
                     <div class="p-3 bg-slate-50 dark:bg-[#1e293b]/70 rounded-2xl border border-slate-200 dark:border-[#334155] space-y-1.5">
                         <p class="font-extrabold">🤖 Chave API Google Gemini (Opcional)</p>
                         <div class="flex gap-2">
-                            <input type="password" id="cfg-gemini-key" placeholder="AIzaSy..." class="flex-1 px-3 py-2 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
-                            <button type="button" id="btn-save-gemini-key" class="px-3.5 py-2 bg-slate-800 text-white font-bold rounded-xl">Salvar</button>
+                            <input type="password" id="cfg-gemini-key" placeholder="AIzaSy..." class="flex-1 px-3 py-2 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-xs">
+                            <button type="button" id="btn-save-gemini-key" class="px-3.5 py-2 bg-pool-600 text-white font-bold rounded-xl">Salvar</button>
                         </div>
                     </div>
 
                     <!-- Templates WhatsApp -->
-                    <div class="space-y-1.5">
+                    <div class="space-y-2">
                         <p class="font-extrabold uppercase text-slate-500">Mensagens Padrão WhatsApp</p>
-                        <textarea id="tpl-aviso" rows="2" class="w-full p-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl"></textarea>
-                        <textarea id="tpl-concluido" rows="2" class="w-full p-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl"></textarea>
-                        <textarea id="tpl-cobranca" rows="2" class="w-full p-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl"></textarea>
-                        <button type="button" id="btn-save-templates" class="w-full py-2 bg-pool-600 text-white font-bold rounded-xl">Salvar Mensagens</button>
+                        <textarea id="tpl-aviso" rows="2" class="w-full p-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-xs"></textarea>
+                        <textarea id="tpl-concluido" rows="2" class="w-full p-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-xs"></textarea>
+                        <textarea id="tpl-cobranca" rows="2" class="w-full p-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-xs"></textarea>
+                        <button type="button" id="btn-save-templates" class="w-full py-2.5 bg-slate-800 text-white font-extrabold rounded-xl">Salvar Mensagens</button>
                     </div>
 
                     <!-- Backup JSON -->
-                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-[#1e293b]">
-                        <button type="button" id="btn-export-json" class="py-2.5 bg-slate-900 text-white font-bold rounded-xl">⬇️ Exportar JSON</button>
-                        <label class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold rounded-xl text-center cursor-pointer">
-                            ⬆️ Importar JSON <input type="file" id="import-json-input" accept=".json" class="hidden">
+                    <div class="pt-2 border-t border-slate-200 dark:border-[#1e293b] grid grid-cols-2 gap-2">
+                        <button type="button" id="btn-export-json" class="py-2.5 bg-slate-900 text-white font-extrabold rounded-xl">📥 Exportar JSON</button>
+                        <label class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-extrabold rounded-xl text-center cursor-pointer">
+                            📤 Importar JSON
+                            <input type="file" id="import-json-input" accept=".json" class="hidden">
                         </label>
                     </div>
                 </div>
@@ -1062,73 +1070,73 @@
         </div>
     </div>
 
-    <!-- MODAL TIMER DE RECIRCULAÇÃO -->
+    <!-- MODAL CRONÔMETRO DE RECIRCULAÇÃO -->
     <div id="timer-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
             <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] w-full max-w-xs rounded-3xl p-5 text-center space-y-4 shadow-2xl">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold">⏱️ Timer Recirculação</h3>
+                    <h3 class="text-sm font-extrabold">⏱️ Timer de Recirculação</h3>
                     <button type="button" data-close-modal="timer-modal" onclick="window.closeModal('timer-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
                 </div>
-                <p id="timer-display" class="text-4xl font-black font-mono text-pool-600 dark:text-pool-400">00:00</p>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" data-timer-min="15" class="py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] text-xs font-bold">15m</button>
-                    <button type="button" data-timer-min="30" class="py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] text-xs font-bold">30m</button>
-                    <button type="button" data-timer-min="60" class="py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] text-xs font-bold">60m</button>
+                <div id="timer-display" class="text-4xl font-black font-mono text-pool-600 dark:text-pool-400">00:00</div>
+                <div class="grid grid-cols-3 gap-1.5 text-xs">
+                    <button type="button" data-timer-min="15" class="py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">15 min</button>
+                    <button type="button" data-timer-min="30" class="py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">30 min</button>
+                    <button type="button" data-timer-min="60" class="py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">60 min</button>
                 </div>
-                <div class="flex gap-2">
-                    <button type="button" id="btn-timer-start-stop" class="flex-1 py-2.5 bg-emerald-600 text-white font-bold text-xs rounded-xl">Iniciar / Pausar</button>
-                    <button type="button" id="btn-timer-reset" class="px-4 py-2.5 bg-slate-200 dark:bg-[#1e293b] font-bold text-xs rounded-xl">Zerar</button>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button type="button" id="btn-timer-start-stop" class="py-2.5 bg-emerald-600 text-white font-black rounded-xl">Iniciar / Pausar</button>
+                    <button type="button" id="btn-timer-reset" class="py-2.5 bg-slate-200 dark:bg-[#1e293b] font-bold rounded-xl">Zerar</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL PIN LUCRO BLINDADO -->
+    <!-- MODAL DESBLOQUEAR PIN (LUCRO BLINDADO) -->
     <div id="pin-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
-            <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] w-full max-w-xs rounded-3xl p-5 text-center space-y-3 shadow-2xl">
-                <h3 class="text-base font-extrabold">🔒 Destravar Modo Dono</h3>
-                <p class="text-xs text-slate-500">Digite o PIN de 4 dígitos (padrão: 1234)</p>
+            <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] w-full max-w-xs rounded-3xl p-5 text-center space-y-4 shadow-2xl">
+                <h3 class="text-base font-extrabold">🔓 Destravar Modo Dono</h3>
+                <p class="text-xs text-slate-500">Digite seu PIN de 4 dígitos (padrão: 1234)</p>
                 <form id="pin-unlock-form" class="space-y-3">
-                    <input type="password" id="pin-unlock-input" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full py-3 bg-slate-100 dark:bg-[#0f172a] rounded-2xl text-center text-2xl font-black tracking-[0.5em]">
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" data-close-modal="pin-modal" onclick="window.closeModal('pin-modal')" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold text-xs rounded-xl">Cancelar</button>
-                        <button type="submit" class="py-2.5 bg-pool-600 text-white font-black text-xs rounded-xl">Destravar</button>
+                    <input type="password" id="pin-unlock-input" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full py-3 text-center text-2xl font-black tracking-[0.5em] bg-slate-100 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-2xl">
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <button type="button" data-close-modal="pin-modal" onclick="window.closeModal('pin-modal')" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold rounded-xl">Cancelar</button>
+                        <button type="submit" class="py-2.5 bg-pool-600 text-white font-black rounded-xl">Confirmar</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DESPESA / GANHO EXTRA -->
+    <!-- MODAL LANÇAMENTO EXTRA (DESPESA / GANHO) -->
     <div id="tx-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
             <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] w-full max-w-sm rounded-3xl p-5 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between">
-                    <h3 id="tx-modal-title" class="text-base font-extrabold">Lançar Despesa</h3>
+                    <h3 id="tx-modal-title" class="text-base font-extrabold">Lançar Movimentação</h3>
                     <button type="button" data-close-modal="tx-modal" onclick="window.closeModal('tx-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
                 </div>
                 <form id="tx-form" class="space-y-3 text-xs">
                     <input type="hidden" id="tx-type" value="expense">
-                    <input type="text" id="tx-title" required placeholder="Descrição (Ex: Cloro 10kg / Gasolina)" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
-                    <input type="number" step="0.01" id="tx-amount" required placeholder="Valor R$" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-black text-base">
-                    <button type="submit" class="w-full py-3 bg-pool-600 text-white font-black rounded-xl">Salvar Lançamento</button>
+                    <input type="text" id="tx-title" required placeholder="Descrição (ex: Balde Cloro 10kg / Limpeza Avulsa)" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
+                    <input type="number" step="0.01" id="tx-amount" required placeholder="Valor R$" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-black text-sm">
+                    <button type="submit" class="w-full py-3 bg-pool-600 text-white font-black rounded-xl">Salvar no Caixa</button>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- MODAL VIRAR MÊS -->
+    <!-- MODAL FECHAR & VIRAR MÊS -->
     <div id="close-month-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
             <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] w-full max-w-sm rounded-3xl p-5 space-y-3 shadow-2xl">
                 <h3 class="text-base font-extrabold">Fechar & Virar Mês</h3>
-                <p class="text-xs text-slate-500">Salva o fechamento no histórico e reinicia mensalistas como pendentes.</p>
+                <p class="text-xs text-slate-500">Salva o resumo deste mês no histórico e reinicia mensalistas como Pendentes.</p>
                 <input type="text" id="close-month-label" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-xs font-bold">
-                <div class="flex gap-2">
-                    <button type="button" data-close-modal="close-month-modal" onclick="window.closeModal('close-month-modal')" class="flex-1 py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold text-xs rounded-xl">Cancelar</button>
-                    <button type="button" id="btn-confirm-close-month" class="flex-1 py-2.5 bg-rose-600 text-white font-black text-xs rounded-xl">Confirmar</button>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button type="button" data-close-modal="close-month-modal" onclick="window.closeModal('close-month-modal')" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold rounded-xl">Cancelar</button>
+                    <button type="button" id="btn-confirm-close-month" class="py-2.5 bg-rose-600 text-white font-black rounded-xl">Confirmar</button>
                 </div>
             </div>
         </div>
@@ -1138,9 +1146,9 @@
     <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
             <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] w-full max-w-xs rounded-3xl p-5 text-center space-y-3 shadow-2xl">
-                <h3 id="confirm-title" class="text-base font-extrabold">Confirmar?</h3>
-                <p id="confirm-desc" class="text-xs text-slate-500"></p>
-                <div class="flex gap-2">
+                <h3 id="confirm-title" class="text-base font-extrabold">Confirmar ação?</h3>
+                <p id="confirm-desc" class="text-xs text-slate-500">Essa ação não poderá ser desfeita.</p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
                     <button type="button" data-close-modal="confirm-modal" onclick="window.closeModal('confirm-modal')" class="flex-1 py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold text-xs rounded-xl">Cancelar</button>
                     <button type="button" id="confirm-yes-btn" class="flex-1 py-2.5 bg-rose-600 text-white font-black text-xs rounded-xl">Confirmar</button>
                 </div>
@@ -1175,6 +1183,7 @@
             'contract-modal',
             'receipt-modal',
             'portal-vip-modal',
+            'client-detail-modal',
             'client-modal',
             'extra-visit-modal',
             'whatsapp-modal',
@@ -1238,7 +1247,7 @@
         }
 
         // ---------------------------------------------------------------------
-        // 2. TEMA & PWA MANIFEST
+        // 2. TEMA (MODO CLARO / ESCURO / AUTOMÁTICO) & PWA MANIFEST
         // ---------------------------------------------------------------------
         function applyTheme(mode) {
             const themeMode = mode || localStorage.getItem('pm_theme') || 'auto';
@@ -1252,56 +1261,42 @@
             document.querySelectorAll('[data-theme-choice]').forEach(btn => {
                 const active = btn.getAttribute('data-theme-choice') === themeMode;
                 btn.className = active
-                    ? 'py-2 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 text-pool-800 dark:text-pool-300 font-extrabold'
-                    : 'py-2 rounded-xl border border-slate-300 dark:border-[#334155] font-bold';
+                    ? 'py-2 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 font-extrabold text-pool-800 dark:text-pool-300'
+                    : 'py-2 rounded-xl border border-slate-300 dark:border-[#334155] font-bold text-slate-700 dark:text-slate-300';
             });
         }
         applyTheme();
 
         (function initPWA() {
             try {
-                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0284c7"/><path d="M96 340c40-25 80-25 120 0s80 25 120 0 80-25 120 0v48c-40-25-80-25-120 0s-80 25-120 0-80-25-120 0v-48z" fill="#ffffff"/></svg>`;
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0284c7"/><path d="M96 340c40-25 80-25 120 0s80 25 120 0 80-25 120 0v48c-40-25-80-25-120 0s-80 25-120 0-80-25-120 0v-48zm0-75c40-25 80-25 120 0s80 25 120 0 80-25 120 0v48c-40-25-80-25-120 0s-80 25-120 0-80-25-120 0v-48z" fill="#ffffff"/></svg>`;
                 const manifest = {
-                    name: "Piscinas Mattei - Business Edition",
+                    name: "Piscinas Mattei - Gestão & Diagnóstico Pro",
                     short_name: "Piscinas Mattei",
                     start_url: window.location.href,
                     display: "standalone",
                     background_color: "#090d16",
                     theme_color: "#0284c7",
-                    icons: [{ src: 'data:image/svg+xml;base64,' + btoa(svgIcon), sizes: "512x512", type: "image/svg+xml" }]
+                    icons: [{ src: 'data:image/svg+xml;base64,' + btoa(svgIcon), sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
                 };
                 document.getElementById('manifest-link')?.setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' })));
             } catch (e) {}
         })();
 
         // ---------------------------------------------------------------------
-        // 3. FIREBASE & ESTADO PERSISTENTE LOCAL
+        // 3. ESTADO GLOBAL, CONSTANTES & PERSISTÊNCIA LOCAL/NUVEM
         // ---------------------------------------------------------------------
-        const firebaseConfig = {
-            apiKey: "AIzaSyAuaO4lteTGcgiXyro1egTGmOtbE-s-o0k",
-            authDomain: "piscinas-mattei.firebaseapp.com",
-            projectId: "piscinas-mattei",
-            storageBucket: "piscinas-mattei.firebasestorage.app",
-            messagingSenderId: "707955609736",
-            appId: "1:707955609736:web:3934df5ca31a9d0cff8f3d"
-        };
-
-        let app = null, auth = null, db = null;
-        try {
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            setPersistence(auth, browserLocalPersistence).catch(() => {});
-            try {
-                db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-            } catch (e) {
-                db = getFirestore(app);
-            }
-        } catch (err) {}
+        const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+        const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        const DAYS_LIST = [
+            { id: 'Todos', label: 'Todos' }, { id: 'Segunda', label: 'Seg' }, { id: 'Terça', label: 'Ter' },
+            { id: 'Quarta', label: 'Qua' }, { id: 'Quinta', label: 'Qui' }, { id: 'Sexta', label: 'Sex' }, { id: 'Sábado', label: 'Sáb' }
+        ];
 
         const DEFAULT_COMPANY = {
             companyName: 'Piscinas Mattei',
-            phone: '(47) 99655-2666',
             document: '58.318.451/0001-72',
+            phone: '(47) 99655-2666',
             city: 'Joinville',
             pixKey: 'pix@piscinasmattei.com.br',
             ownerPin: '1234',
@@ -1310,19 +1305,19 @@
 
         const DEFAULT_TEMPLATES = {
             aviso: 'Olá {nome}, tudo bem? Aqui é da *Piscinas Mattei*! Estou a caminho para limpar a piscina!',
-            concluido: 'Olá {nome}! Limpeza e tratamento concluídos! Tudo certo por aqui. 🏊‍♂️✨ - *Piscinas Mattei*',
-            cobranca: 'Olá {nome}! Passando para lembrar da mensalidade da piscina no valor de *{valor}*. Obrigado! - *Piscinas Mattei*'
+            concluido: 'Olá {nome}! Limpeza e tratamento concluídos! Tudo certo por aqui. Qualquer dúvida estou à disposição! 🏊‍♂️✨ - *Piscinas Mattei*',
+            cobranca: 'Olá {nome}! Passando para lembrar do pagamento da piscina no valor de *{valor}*. Obrigado pela parceria! - *Piscinas Mattei*'
         };
 
         const DEFAULT_STOCK = [
             { id: 'cloro', name: 'Cloro Granulado 65%', unit: 'kg', qty: 10, min: 3, price: 28 },
-            { id: 'cloro_estab', name: 'Cloro Estabilizado 3 em 1', unit: 'kg', qty: 6, min: 2, price: 30 },
-            { id: 'barrilha', name: 'Barrilha Leve (pH+)', unit: 'kg', qty: 6, min: 2, price: 14 },
-            { id: 'bicarbonato', name: 'Bicarbonato (Alcalinidade)', unit: 'kg', qty: 8, min: 2, price: 12 },
-            { id: 'redutor', name: 'Redutor de pH', unit: 'L', qty: 4, min: 1, price: 18 },
+            { id: 'cloro_estab', name: 'Cloro Estabilizado (3 em 1)', unit: 'kg', qty: 6, min: 2, price: 30 },
+            { id: 'barrilha', name: 'Barrilha Leve (Elevador pH)', unit: 'kg', qty: 6, min: 2, price: 14 },
+            { id: 'bicarbonato', name: 'Bicarbonato (Elev. Alcalinidade)', unit: 'kg', qty: 8, min: 2, price: 12 },
+            { id: 'redutor', name: 'Redutor de pH / Ácido', unit: 'L', qty: 4, min: 1, price: 18 },
             { id: 'sulfato', name: 'Sulfato de Alumínio', unit: 'kg', qty: 6, min: 2, price: 11 },
             { id: 'clarificante', name: 'Clarificante / Floculante', unit: 'L', qty: 5, min: 2, price: 24 },
-            { id: 'algicida', name: 'Algicida de Choque', unit: 'L', qty: 4, min: 1, price: 32 },
+            { id: 'algicida', name: 'Algicida de Choque (S/ Cobre)', unit: 'L', qty: 4, min: 1, price: 32 },
             { id: 'algicida_manut', name: 'Algicida Manutenção', unit: 'L', qty: 4, min: 1, price: 26 },
             { id: 'limpa_bordas', name: 'Limpa Bordas Neutro', unit: 'L', qty: 3, min: 1, price: 19 }
         ];
@@ -1330,10 +1325,14 @@
         const CLIENT_HOME_CATALOG = [
             { id: 'cloro', name: 'Cloro Granulado', unit: 'kg', min: 1.0, step: 0.5, defaultQty: 2.0 },
             { id: 'cloro_estab', name: 'Cloro Estabilizado', unit: 'kg', min: 1.0, step: 0.5, defaultQty: 2.0 },
-            { id: 'barrilha', name: 'Barrilha (pH+)', unit: 'kg', min: 0.5, step: 0.5, defaultQty: 1.0 },
+            { id: 'barrilha', name: 'Barrilha / Elevador pH', unit: 'kg', min: 0.5, step: 0.5, defaultQty: 1.0 },
             { id: 'redutor', name: 'Redutor de pH', unit: 'L', min: 0.5, step: 0.5, defaultQty: 1.0 },
-            { id: 'clarificante', name: 'Clarificante', unit: 'L', min: 0.3, step: 0.25, defaultQty: 1.0 },
-            { id: 'algicida_manut', name: 'Algicida Manutenção', unit: 'L', min: 0.3, step: 0.25, defaultQty: 1.0 }
+            { id: 'bicarbonato', name: 'Elevador de Alcalinidade', unit: 'kg', min: 0.5, step: 0.5, defaultQty: 1.0 },
+            { id: 'clarificante', name: 'Clarificante / Floculante', unit: 'L', min: 0.3, step: 0.25, defaultQty: 1.0 },
+            { id: 'sulfato', name: 'Sulfato de Alumínio', unit: 'kg', min: 0.5, step: 0.5, defaultQty: 1.0 },
+            { id: 'algicida_manut', name: 'Algicida Manutenção', unit: 'L', min: 0.3, step: 0.25, defaultQty: 1.0 },
+            { id: 'algicida', name: 'Algicida Choque', unit: 'L', min: 0.3, step: 0.25, defaultQty: 1.0 },
+            { id: 'limpa_bordas', name: 'Limpa Bordas', unit: 'L', min: 0.3, step: 0.25, defaultQty: 1.0 }
         ];
 
         let isLocalMode = localStorage.getItem('pm_local_mode') === 'true';
@@ -1343,82 +1342,103 @@
         let waTemplates = { ...DEFAULT_TEMPLATES, ...JSON.parse(localStorage.getItem('pm_templates_v1') || '{}') };
         let finHistory = JSON.parse(localStorage.getItem('pm_fin_history_v1') || '[]');
         let carStock = JSON.parse(localStorage.getItem('pm_stock_v1') || 'null') || DEFAULT_STOCK;
-        let extraTransactions = JSON.parse(localStorage.getItem('pm_tx_v1') || '[]');
-        let pdvSales = JSON.parse(localStorage.getItem('pm_pdv_v1') || '[]');
+        let extraTransactions = JSON.parse(localStorage.getItem('pm_extra_tx_v1') || '[]');
+        let pdvSales = JSON.parse(localStorage.getItem('pm_pdv_sales_v1') || '[]');
         let diagHistory = JSON.parse(localStorage.getItem('pm_diag_history_v1') || '[]');
-        let receiptSeq = parseInt(localStorage.getItem('pm_rec_seq') || '105', 10);
+        let receiptSeq = parseInt(localStorage.getItem('pm_receipt_seq_v1') || '104', 10) || 104;
 
         function persistLocalState() {
-            localStorage.setItem('pm_company_v1', JSON.stringify(companyProfile));
-            localStorage.setItem('pm_clients_v1', JSON.stringify(clients));
-            localStorage.setItem('pm_templates_v1', JSON.stringify(waTemplates));
-            localStorage.setItem('pm_fin_history_v1', JSON.stringify(finHistory));
-            localStorage.setItem('pm_stock_v1', JSON.stringify(carStock));
-            localStorage.setItem('pm_tx_v1', JSON.stringify(extraTransactions));
-            localStorage.setItem('pm_pdv_v1', JSON.stringify(pdvSales));
-            localStorage.setItem('pm_diag_history_v1', JSON.stringify(diagHistory));
-            localStorage.setItem('pm_rec_seq', String(receiptSeq));
+            try {
+                localStorage.setItem('pm_company_v1', JSON.stringify(companyProfile));
+                localStorage.setItem('pm_clients_v1', JSON.stringify(clients));
+                localStorage.setItem('pm_templates_v1', JSON.stringify(waTemplates));
+                localStorage.setItem('pm_fin_history_v1', JSON.stringify(finHistory));
+                localStorage.setItem('pm_stock_v1', JSON.stringify(carStock));
+                localStorage.setItem('pm_extra_tx_v1', JSON.stringify(extraTransactions));
+                localStorage.setItem('pm_pdv_sales_v1', JSON.stringify(pdvSales));
+                localStorage.setItem('pm_diag_history_v1', JSON.stringify(diagHistory));
+                localStorage.setItem('pm_receipt_seq_v1', String(receiptSeq));
+            } catch (e) {}
         }
 
         // ---------------------------------------------------------------------
-        // 4. FORMATAÇÃO, EXTENSO BRL, EMV PIX & RENDERIZAÇÃO PNG 2X
+        // 4. HELPERS DE FORMATAÇÃO, EXTENSO BRL, PIX EMV & PNG
         // ---------------------------------------------------------------------
-        const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-        const formatBRL = val => brlFormatter.format(isNaN(parseFloat(val)) ? 0 : parseFloat(val));
-        const escapeHTML = str => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-        const DAYS_LIST = [
-            { id: 'Todos', label: 'Todos' }, { id: 'Segunda', label: 'Seg' }, { id: 'Terça', label: 'Ter' },
-            { id: 'Quarta', label: 'Qua' }, { id: 'Quinta', label: 'Qui' }, { id: 'Sexta', label: 'Sex' }, { id: 'Sábado', label: 'Sáb' }
-        ];
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function formatBRL(val) {
+            const n = parseFloat(val);
+            return brlFormatter.format(isNaN(n) ? 0 : n);
+        }
+        function getTodayDayName() {
+            return ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date().getDay()];
+        }
+        function getDateDayName(d) {
+            return ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()];
+        }
+        function toISODate(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function isClientMensal(c) { return (c.planType || 'mensal').toLowerCase() !== 'avulsa'; }
+        function isClientProductsMode(c) { return (c.productMode || 'mattei') === 'cliente'; }
+        function getClientHomeStock(c) { return Array.isArray(c.clientStock) ? c.clientStock : []; }
+        function getClientLowHomeItems(c) {
+            if (!isClientProductsMode(c)) return [];
+            return getClientHomeStock(c).filter(it => {
+                const cat = CLIENT_HOME_CATALOG.find(x => x.id === it.id);
+                return (parseFloat(it.qty) || 0) <= (cat ? cat.min : 0.5);
+            });
+        }
+        function isClientCompleted(c) { return Boolean(c.completed || c.cleanedThisWeek); }
+        function isClientPaid(c) { return typeof c.paid === 'boolean' ? c.paid : (c.payment || '').toLowerCase() === 'pago'; }
+        function getClientExtraVisits(c) { return Array.isArray(c.extraVisits) ? c.extraVisits : []; }
 
+        let toastTimer = null;
         function showToast(msg) {
-            const t = document.getElementById('toast');
-            if (!t) return;
-            t.textContent = msg;
-            t.classList.remove('hidden');
-            setTimeout(() => t.classList.add('hidden'), 2800);
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
         }
 
         function numberToBRLWords(value) {
             const num = Math.max(0, Number(value) || 0);
-            const intPart = Math.floor(num);
-            const centsPart = Math.round((num - intPart) * 100);
-            const units = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
-            const teens = ['dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
-            const tens = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
-            const hundreds = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
-
-            const convertChunk = n => {
+            const reais = Math.floor(num);
+            const centavos = Math.round((num - reais) * 100);
+            const u = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+            const dez = ['dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+            const d = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+            const c = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+            const chunk = n => {
                 if (n === 0) return '';
                 if (n === 100) return 'cem';
                 const parts = [];
-                const h = Math.floor(n / 100);
-                const rem = n % 100;
-                if (h > 0) parts.push(hundreds[h]);
-                if (rem >= 10 && rem <= 19) parts.push(teens[rem - 10]);
+                const h = Math.floor(n / 100), rem = n % 100;
+                if (h > 0) parts.push(c[h]);
+                if (rem >= 10 && rem <= 19) parts.push(dez[rem - 10]);
                 else {
-                    const t = Math.floor(rem / 10);
-                    const u = rem % 10;
-                    if (t > 0) parts.push(tens[t]);
-                    if (u > 0) parts.push(units[u]);
+                    const t = Math.floor(rem / 10), o = rem % 10;
+                    if (t > 0) parts.push(d[t]);
+                    if (o > 0) parts.push(u[o]);
                 }
                 return parts.join(' e ');
             };
-
-            const convertInt = n => {
+            const fullInt = n => {
                 if (n === 0) return 'zero';
-                const th = Math.floor(n / 1000);
-                const rest = n % 1000;
-                const chunks = [];
-                if (th > 0) chunks.push(th === 1 ? 'mil' : `${convertChunk(th)} mil`);
-                if (rest > 0) chunks.push(convertChunk(rest));
-                return chunks.join(th > 0 && rest < 100 ? ' e ' : ' ');
+                const mil = Math.floor(n / 1000), rest = n % 1000;
+                const p = [];
+                if (mil > 0) p.push(mil === 1 ? 'mil' : `${chunk(mil)} mil`);
+                if (rest > 0) p.push(chunk(rest));
+                return p.join(mil > 0 && rest > 0 && rest < 100 ? ' e ' : ' ');
             };
-
-            const realTxt = `${convertInt(intPart)} ${intPart === 1 ? 'real' : 'reais'}`;
-            const centTxt = centsPart > 0 ? ` e ${convertChunk(centsPart)} ${centsPart === 1 ? 'centavo' : 'centavos'}` : '';
-            return (realTxt + centTxt).trim();
+            const out = [];
+            if (reais > 0 || centavos === 0) out.push(`${fullInt(reais)} ${reais === 1 ? 'real' : 'reais'}`);
+            if (centavos > 0) out.push(`${chunk(centavos)} ${centavos === 1 ? 'centavo' : 'centavos'}`);
+            return out.join(' e ');
         }
 
         function crc16CCITT(str) {
@@ -1429,11 +1449,7 @@
             }
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
-
-        function formatEMV(id, value) {
-            return `${id}${String(value.length).padStart(2, '0')}${value}`;
-        }
-
+        function formatEMV(id, val) { return `${id}${String(val.length).padStart(2, '0')}${val}`; }
         function generatePixPayload({ pixKey, merchantName, merchantCity, amount, txid = 'PMATTEI' }) {
             const key = (pixKey || 'pix@piscinasmattei.com.br').trim();
             const name = (merchantName || 'PISCINAS MATTEI').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').toUpperCase().slice(0, 25) || 'PISCINAS MATTEI';
@@ -1444,7 +1460,6 @@
             const raw = formatEMV('00', '01') + mai + formatEMV('52', '0000') + formatEMV('53', '986') + (Number(amount) > 0 ? formatEMV('54', amt) : '') + formatEMV('58', 'BR') + formatEMV('59', name) + formatEMV('60', city) + formatEMV('62', formatEMV('05', cleanTx)) + '6304';
             return raw + crc16CCITT(raw);
         }
-
         function computeQrMatrix(payload, modules = 25) {
             const arr = Array.from({ length: modules }, () => Array(modules).fill(false));
             const finder = (r0, c0) => {
@@ -1461,11 +1476,8 @@
             }
             return arr;
         }
-
         function buildPixQrSvg(payload, size = 148) {
-            const modules = 25;
-            const matrix = computeQrMatrix(payload, modules);
-            const cell = size / modules;
+            const modules = 25, matrix = computeQrMatrix(payload, modules), cell = size / modules;
             let rects = '';
             for (let r = 0; r < modules; r++) for (let c = 0; c < modules; c++) if (matrix[r][c]) rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0c4a6e"/>`;
             return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="block mx-auto"><rect width="${size}" height="${size}" fill="#ffffff"/>${rects}</svg>`;
@@ -1484,38 +1496,30 @@
                     };
                     ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
                     ctx.save(); rr(14, 14, W - 28, H - 28, 22); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.clip();
-                    ctx.fillStyle = '#0c4a6e'; ctx.fillRect(14, 14, W - 28, 72);
-                    ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'left';
+                    ctx.fillStyle = '#0c4a6e'; ctx.fillRect(14, 14, W - 28, 70);
+                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px system-ui, sans-serif'; ctx.textAlign = 'left';
                     ctx.fillText(company.companyName || 'Piscinas Mattei', 32, 46);
                     ctx.fillStyle = '#bae6fd'; ctx.font = '11px system-ui, sans-serif';
                     ctx.fillText(`Tel: ${company.phone} • Doc: ${company.document}`, 32, 64);
-
-                    rr(W / 2 - 102, 102, 204, 26, 13); ctx.fillStyle = isPaid ? '#d1fae5' : '#fef3c7'; ctx.fill();
+                    rr(W / 2 - 96, 100, 192, 26, 13); ctx.fillStyle = isPaid ? '#d1fae5' : '#fef3c7'; ctx.fill();
                     ctx.fillStyle = isPaid ? '#065f46' : '#92400e'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-                    ctx.fillText(isPaid ? '✓ PAGAMENTO CONFIRMADO' : '⏳ AGUARDANDO PAGAMENTO', W / 2, 119);
-
-                    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('VALOR A PAGAR', W / 2, 150);
-                    ctx.fillStyle = '#0f172a'; ctx.font = '900 34px system-ui, sans-serif'; ctx.fillText(formatBRL(totalDue), W / 2, 186);
-                    ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText(`Vencimento: Dia ${client.dueDay || '10'} de ${monthLabel}`, W / 2, 208);
-
-                    rr(34, 226, W - 68, 76, 14); ctx.fillStyle = '#f1f5f9'; ctx.fill();
+                    ctx.fillText(isPaid ? '✓ PAGAMENTO CONFIRMADO' : '⏳ AGUARDANDO PAGAMENTO', W / 2, 117);
+                    ctx.fillStyle = '#64748b'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('VALOR A PAGAR', W / 2, 148);
+                    ctx.fillStyle = '#0f172a'; ctx.font = '900 32px system-ui, sans-serif'; ctx.fillText(formatBRL(totalDue), W / 2, 182);
+                    ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText(`Vencimento: Dia ${client.dueDay || '10'} de ${monthLabel}`, W / 2, 204);
+                    rr(32, 220, W - 64, 72, 14); ctx.fillStyle = '#f1f5f9'; ctx.fill();
                     ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui, sans-serif';
-                    ctx.fillText('Cliente:', 48, 252); ctx.fillText('Chave Pix:', 48, 280);
+                    ctx.fillText('Cliente:', 46, 246); ctx.fillText('Chave Pix:', 46, 272);
                     ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px system-ui, sans-serif';
-                    ctx.fillText(client.name, W - 48, 252);
-                    ctx.fillStyle = '#0284c7'; ctx.fillText(company.pixKey, W - 48, 280);
-
-                    const matrix = computeQrMatrix(brCode, 25);
-                    const qrInner = 160, cell = qrInner / 25, qrX = W / 2 - qrInner / 2, qrY = 330;
+                    ctx.fillText(client.name, W - 46, 246); ctx.fillStyle = '#0369a1'; ctx.fillText(company.pixKey, W - 46, 272);
+                    const modules = 25, matrix = computeQrMatrix(brCode, modules), qrInner = 160, cell = qrInner / modules;
+                    const qx = W / 2 - qrInner / 2, qy = 320;
                     ctx.fillStyle = '#0c4a6e';
-                    for (let r = 0; r < 25; r++) for (let c = 0; c < 25; c++) if (matrix[r][c]) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell + 0.3, cell + 0.3);
-
-                    rr(34, 514, W - 68, 62, 12); ctx.fillStyle = '#f8fafc'; ctx.fill();
+                    for (let r = 0; r < modules; r++) for (let c = 0; c < modules; c++) if (matrix[r][c]) ctx.fillRect(qx + c * cell, qy + r * cell, cell + 0.3, cell + 0.3);
                     ctx.fillStyle = '#475569'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
-                    ctx.fillText(brCode.slice(0, 52), W / 2, 534);
-                    ctx.fillText(brCode.slice(52, 104), W / 2, 549);
-                    ctx.fillText(brCode.slice(104, 156), W / 2, 564);
-
+                    ctx.fillText(brCode.slice(0, 52), W / 2, 514);
+                    ctx.fillText(brCode.slice(52, 104), W / 2, 530);
+                    ctx.fillText(brCode.slice(104, 156), W / 2, 546);
                     ctx.restore();
                     canvas.toBlob(b => resolve(b), 'image/png');
                 } catch (e) { resolve(null); }
@@ -1542,23 +1546,19 @@
                     ctx.fillText(`CNPJ/CPF: ${company.document} • Tel: ${company.phone}`, 32, 66);
                     ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '900 12px monospace';
                     ctx.fillText(receiptNum, W - 32, 46); ctx.font = '11px system-ui, sans-serif'; ctx.fillText(dateStr, W - 32, 66);
-
                     rr(W / 2 - 86, 106, 172, 26, 13); ctx.fillStyle = '#d1fae5'; ctx.fill();
                     ctx.textAlign = 'center'; ctx.fillStyle = '#065f46'; ctx.font = '900 11px system-ui, sans-serif';
                     ctx.fillText('✓ PAGO / QUITADO', W / 2, 123);
-
                     ctx.fillStyle = '#64748b'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('VALOR RECEBIDO', W / 2, 154);
                     ctx.fillStyle = '#0f172a'; ctx.font = '900 32px system-ui, sans-serif'; ctx.fillText(formatBRL(amount), W / 2, 188);
-
-                    rr(32, 208, W - 64, 175, 14); ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.strokeStyle = '#e2e8f0'; ctx.stroke();
+                    rr(32, 208, W - 64, 160, 14); ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.strokeStyle = '#e2e8f0'; ctx.stroke();
                     ctx.textAlign = 'left'; ctx.fillStyle = '#1e293b'; ctx.font = '12px system-ui, sans-serif';
-                    ctx.fillText(`Recebemos de: ${clientName}`, 46, 236);
-                    ctx.fillText(`Importância: (${numberToBRLWords(amount)})`, 46, 260);
-                    ctx.fillText(`Referência: ${reference}`, 46, 286);
-                    ctx.fillText(`Forma de Pagamento: ${method}`, 46, 312);
+                    ctx.fillText(`Recebemos de: ${clientName}`, 46, 238);
+                    ctx.fillText(`Referência: ${reference}`, 46, 264);
+                    ctx.fillText(`Forma: ${method}`, 46, 290);
+                    ctx.fillText(`Extenso: (${numberToBRLWords(amount)})`, 46, 316);
                     ctx.fillStyle = '#065f46'; ctx.font = 'bold 11px system-ui, sans-serif';
-                    ctx.fillText('Quitação plena, geral e irrevogável.', 46, 358);
-
+                    ctx.fillText('Quitação plena, geral e irrevogável.', 46, 348);
                     ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(W / 2 - 100, 456); ctx.lineTo(W / 2 + 100, 456); ctx.stroke();
                     ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.font = '900 12px system-ui, sans-serif';
                     ctx.fillText(company.companyName || 'Piscinas Mattei', W / 2, 474);
@@ -1569,97 +1569,88 @@
         }
 
         // ---------------------------------------------------------------------
-        // 5. HELPERS DE CLIENTE & PORTAL VIP EM TEMPO REAL
+        // 5. FIREBASE INIT, PORTAL VIP SYNC & RECIBO AUTOMÁTICO
         // ---------------------------------------------------------------------
-        const isClientMensal = c => (c.planType || 'mensal').toLowerCase() !== 'avulsa';
-        const isClientProductsMode = c => (c.productMode || 'mattei') === 'cliente';
-        const getClientHomeStock = c => Array.isArray(c.clientStock) ? c.clientStock : [];
-        const isClientCompleted = c => Boolean(c.completed || c.cleanedThisWeek);
-        const isClientPaid = c => typeof c.paid === 'boolean' ? c.paid : (c.payment || '').toLowerCase() === 'pago';
-        const getClientExtraVisits = c => Array.isArray(c.extraVisits) ? c.extraVisits : [];
+        const firebaseConfig = {
+            apiKey: "AIzaSyAuaO4lteTGcgiXyro1egTGmOtbE-s-o0k",
+            authDomain: "piscinas-mattei.firebaseapp.com",
+            projectId: "piscinas-mattei",
+            storageBucket: "piscinas-mattei.firebasestorage.app",
+            messagingSenderId: "707955609736",
+            appId: "1:707955609736:web:3934df5ca31a9d0cff8f3d"
+        };
 
-        function getTodayDayName() {
-            return ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date().getDay()];
-        }
-        function getDateDayName(d) {
-            return ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()];
-        }
-        function toISODate(d) {
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-
-        function getClientLowHomeItems(c) {
-            if (!isClientProductsMode(c)) return [];
-            return getClientHomeStock(c).filter(it => {
-                const cat = CLIENT_HOME_CATALOG.find(x => x.id === it.id);
-                return (parseFloat(it.qty) || 0) <= (cat ? cat.min : 0.5);
-            });
-        }
+        let app = null, auth = null, db = null;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            setPersistence(auth, browserLocalPersistence).catch(() => {});
+            try {
+                db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+            } catch (e) {
+                db = getFirestore(app);
+            }
+        } catch (e) {}
 
         function generatePortalToken() {
-            const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-            let rand = '';
-            for (let i = 0; i < 10; i++) rand += chars.charAt(Math.floor(Math.random() * chars.length));
-            return `mattei-${rand}`;
+            return 'mattei-' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-5);
         }
 
         function getPortalShareUrl(token) {
             const customBase = (companyProfile.portalBaseUrl || '').trim().replace(/\/+$/, '');
             if (customBase) return `${customBase}/cliente.html?token=${encodeURIComponent(token)}`;
-            try {
-                const url = new URL('cliente.html', window.location.href);
-                url.searchParams.set('token', token);
-                return url.toString();
-            } catch (e) {
-                return `cliente.html?token=${encodeURIComponent(token)}`;
+            const href = window.location.href.split('?')[0].split('#')[0];
+            if (href.startsWith('http')) {
+                const baseDir = href.endsWith('/') ? href : href.replace(/\/[^/]*$/, '/');
+                return `${baseDir}cliente.html?token=${encodeURIComponent(token)}`;
             }
+            return `cliente.html?token=${encodeURIComponent(token)}`;
         }
 
-        function buildClientPortalPayload(c, token) {
-            const isPaid = isClientPaid(c);
-            const totalDue = parseFloat(c.price) || 0;
-            const monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-            const monthRef = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
-            const brCode = generatePixPayload({
-                pixKey: companyProfile.pixKey,
-                merchantName: companyProfile.companyName,
-                merchantCity: companyProfile.city,
-                amount: totalDue,
-                txid: `PM${c.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10).toUpperCase()}`
-            });
+        function buildPortalPublicPayload(c) {
+            const visits = Array.isArray(c.portalVisits) && c.portalVisits.length > 0
+                ? c.portalVisits
+                : [{
+                    id: 'vis_init',
+                    date: c.lastVisitDate || new Date().toLocaleDateString('pt-BR'),
+                    summary: 'Manutenção semanal e balanceamento químico.',
+                    services: ['Peneiração da superfície', 'Aspiração de fundo', 'Escovação paredes/bordas', 'Análise & dosagem'],
+                    productsApplied: isClientProductsMode(c) ? 'Produtos da casa do cliente' : 'Linha profissional Piscinas Mattei',
+                    photoBefore: '',
+                    photoAfter: ''
+                }];
 
-            const recentVisits = Array.isArray(c.portalVisits) ? c.portalVisits : [];
-            const clientReceipts = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
-            const homeStockList = isClientProductsMode(c)
-                ? getClientHomeStock(c).map(it => {
-                    const cat = CLIENT_HOME_CATALOG.find(x => x.id === it.id);
-                    const minVal = cat ? cat.min : 0.5;
-                    return { id: it.id, name: it.name, unit: it.unit, qty: it.qty, low: (parseFloat(it.qty) || 0) <= minVal };
-                })
-                : [];
+            const latestVisit = visits[0];
+            const statusText = latestVisit.status || 'Piscina Liberada para Uso Banho';
+            const statusCode = statusText.includes('Decantação') || statusText.includes('Tratamento')
+                ? 'tratamento'
+                : statusText.includes('Aguardar') ? 'aguardar' : 'liberada';
 
-            const latestVisit = recentVisits[0] || null;
-            const latestStatusStr = latestVisit?.status || 'Piscina Liberada para Uso Banho';
-            let statusCode = 'liberada';
-            if (latestStatusStr.toLowerCase().includes('decantação') || latestStatusStr.toLowerCase().includes('tratamento')) statusCode = 'tratamento';
-            else if (latestStatusStr.toLowerCase().includes('aguardar')) statusCode = 'aguardar';
-
-            const chartPts = recentVisits.slice(0, 6).reverse().map(v => ({
-                date: (v.date || '').slice(0, 5) || 'Hoje',
+            const historyChart = visits.slice(0, 6).reverse().map(v => ({
+                date: (v.date || '').split(' ')[0].slice(0, 5) || 'Hoje',
                 ph: parseFloat(v.ph) || 7.4,
                 cl: parseFloat(v.cl) || 2.0
             }));
 
-            let waDigits = (companyProfile.phone || '').replace(/\D/g, '');
-            if (waDigits.length > 0 && waDigits.length <= 11) waDigits = '55' + waDigits;
+            const homeStock = isClientProductsMode(c)
+                ? getClientHomeStock(c).map(it => {
+                    const cat = CLIENT_HOME_CATALOG.find(x => x.id === it.id);
+                    const minVal = cat ? cat.min : 0.5;
+                    return { name: it.name, qty: it.qty, unit: it.unit, low: (parseFloat(it.qty) || 0) <= minVal };
+                })
+                : [];
+
+            const monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            const capMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+            const digitsPhone = (companyProfile.phone || '5547996552666').replace(/\D/g, '');
+            const waNumber = digitsPhone.startsWith('55') ? digitsPhone : `55${digitsPhone}`;
 
             return {
-                token,
                 updatedAt: Date.now(),
                 company: {
                     companyName: companyProfile.companyName || 'Piscinas Mattei',
                     phone: companyProfile.phone || '(47) 99655-2666',
-                    whatsapp: waDigits || '5547996552666',
+                    whatsapp: waNumber,
                     document: companyProfile.document || '58.318.451/0001-72',
                     city: companyProfile.city || 'Joinville',
                     pixKey: companyProfile.pixKey || 'pix@piscinasmattei.com.br'
@@ -1669,15 +1660,15 @@
                     address: c.address || '',
                     phone: c.phone || '',
                     cpf: c.cpf || '',
-                    planType: isClientMensal(c) ? 'mensal' : 'avulsa',
-                    productMode: isClientProductsMode(c) ? 'cliente' : 'mattei',
+                    planType: c.planType || 'mensal',
                     volume: Number(c.volume) || 25000,
                     surface: c.surface || 'Azulejo / Pastilha',
                     system: c.system || 'Cloro Convencional',
                     visitDay: c.day || 'Segunda',
-                    price: totalDue,
                     dueDay: c.dueDay || '10',
-                    contractDate: c.contractDate || '01/11/2026',
+                    price: parseFloat(c.price) || 0,
+                    productMode: c.productMode || 'mattei',
+                    contractDate: c.contractDate || new Date().toLocaleDateString('pt-BR'),
                     contractNotes: c.notes || '',
                     contractSigned: Boolean(c.contractSigned),
                     contractSignedAt: c.contractSignedAt || '',
@@ -1685,155 +1676,156 @@
                 },
                 bathingStatus: {
                     code: statusCode,
-                    title: latestStatusStr,
-                    description: latestVisit?.notes || 'Água cristalina, parâmetros equilibrados e sanitização ativa.',
-                    updatedAt: latestVisit ? `${latestVisit.date}${latestVisit.time ? ' às ' + latestVisit.time : ''}` : 'Atualizado agora',
-                    pumpHours: '6 horas/dia'
+                    title: statusText,
+                    description: latestVisit.notes || 'Água tratada, cristalina e dentro dos parâmetros ideais.',
+                    updatedAt: latestVisit.date || 'Atualizado recentemente',
+                    pumpHours: '6 horas/dia (Verão)'
                 },
                 latestParams: {
-                    ph: latestVisit?.ph || '7.4',
-                    cloro: latestVisit?.cl || '2.0',
-                    alcalinidade: latestVisit?.alk || '100',
-                    cianurico: latestVisit?.cya || '40',
-                    temperatura: latestVisit?.temp || '27'
+                    ph: parseFloat(latestVisit.ph) || 7.4,
+                    cloro: parseFloat(latestVisit.cl) || 2.0,
+                    alcalinidade: parseFloat(latestVisit.alk) || 100,
+                    cianurico: parseFloat(latestVisit.cya) || 40,
+                    temperatura: parseFloat(latestVisit.temp) || 27
                 },
-                historyChart: chartPts.length > 0 ? chartPts : [{ date: new Date().toLocaleDateString('pt-BR').slice(0, 5), ph: 7.4, cl: 2.0 }],
-                homeStock: homeStockList,
-                visits: recentVisits.slice(0, 8),
-                billing: { monthLabel: monthRef, dueDay: c.dueDay || '10', amount: totalDue, paid: isPaid, pixPayload: brCode },
-                receipts: clientReceipts.slice(0, 15)
+                historyChart,
+                homeStock,
+                visits,
+                billing: {
+                    monthLabel: capMonth,
+                    dueDay: c.dueDay || '10',
+                    amount: parseFloat(c.price) || 0,
+                    paid: isClientPaid(c)
+                },
+                receipts: Array.isArray(c.portalReceipts) ? c.portalReceipts : []
             };
         }
 
-        function buildAutoReceiptForClient(c, { method = 'Pix', reference = '', amount = null, cycleKey = '' } = {}) {
+        async function syncClientPortal(clientObj) {
+            if (!clientObj || !clientObj.id) return null;
+            let token = clientObj.portalToken;
+            if (!token) {
+                token = generatePortalToken();
+                clients = clients.map(x => x.id === clientObj.id ? { ...x, portalToken: token } : x);
+                persistLocalState();
+                if (!isLocalMode && db && auth && auth.currentUser) {
+                    updateDoc(doc(db, 'clientes', clientObj.id), { portalToken: token }).catch(() => {});
+                }
+            }
+            const merged = { ...clientObj, portalToken: token };
+            const payload = buildPortalPublicPayload(merged);
+            try {
+                localStorage.setItem(`pm_portal_cache_${token}`, JSON.stringify(payload));
+            } catch (e) {}
+
+            let syncedCloud = false;
+            if (!isLocalMode && db && auth && auth.currentUser) {
+                try {
+                    await setDoc(doc(db, 'portais_clientes', token), payload, { merge: true });
+                    syncedCloud = true;
+                } catch (e) {}
+            }
+            return { token, url: getPortalShareUrl(token), syncedCloud };
+        }
+
+        function buildAutoReceiptForClient(clientObj, opts = {}) {
             receiptSeq += 1;
             persistLocalState();
-            const year = new Date().getFullYear();
-            const receiptNum = `#REC-${year}-${String(receiptSeq).padStart(4, '0')}`;
-            const dateStr = new Date().toLocaleDateString('pt-BR');
+            const receiptNum = `#REC-${new Date().getFullYear()}-${String(receiptSeq).padStart(4, '0')}`;
+            const todayStr = new Date().toLocaleDateString('pt-BR');
             const monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-            const capitalizedMonth = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
-            const finalAmount = amount !== null ? (parseFloat(amount) || 0) : (parseFloat(c.price) || 0);
-            const finalRef = reference || (isClientMensal(c) ? `Manutenção Mensal - ${capitalizedMonth}` : `Limpeza Avulsa - ${dateStr}`);
-            const finalCycleKey = cycleKey || `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
-
+            const capMonthYear = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
+            const amount = opts.amount !== undefined ? parseFloat(opts.amount) : (parseFloat(clientObj.price) || 0);
+            const method = opts.method || 'Pix';
+            const reference = opts.reference || `${isClientMensal(clientObj) ? 'Manutenção Mensal' : 'Visita Avulsa'} - ${capMonthYear}`;
+            const cycleKey = opts.cycleKey || `${clientObj.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
             return {
-                id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                id: 'rec_' + Date.now(),
                 num: receiptNum,
-                cycleKey: finalCycleKey,
-                date: dateStr,
-                amount: finalAmount,
-                amountWords: numberToBRLWords(finalAmount),
-                reference: finalRef,
+                cycleKey,
+                date: todayStr,
+                amount,
+                amountWords: numberToBRLWords(amount),
                 method,
+                reference,
                 status: 'PAGO'
             };
         }
 
-        async function markClientPaidWithAutoReceipt(c, { method = 'Pix', reference = '', amount = null, cycleKey = '', openReceiptAfter = false } = {}) {
-            if (!c) return null;
-            const resolvedCycleKey = cycleKey || `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
-            const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
-            const alreadyForCycle = existingRecs.find(r => r.cycleKey === resolvedCycleKey);
-            const receiptObj = alreadyForCycle || buildAutoReceiptForClient(c, { method, reference, amount, cycleKey: resolvedCycleKey });
-            const nextReceipts = alreadyForCycle ? existingRecs : [receiptObj, ...existingRecs].slice(0, 15);
+        async function markClientPaidWithAutoReceipt(clientObj, opts = {}) {
+            if (!clientObj || !clientObj.id) return null;
+            const currentMonthIdx = new Date().getMonth();
+            const cycleKey = opts.cycleKey || `${clientObj.id}_${new Date().getFullYear()}_${currentMonthIdx + 1}`;
+            const existingRecs = Array.isArray(clientObj.portalReceipts) ? clientObj.portalReceipts : [];
+            const alreadyExists = existingRecs.find(r => r.cycleKey === cycleKey);
+            const receiptObj = alreadyExists || buildAutoReceiptForClient(clientObj, { ...opts, cycleKey });
+            const updatedReceipts = alreadyExists
+                ? existingRecs
+                : [receiptObj, ...existingRecs].slice(0, 15);
 
-            const monthsArr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
-                ? [...c.annualMonths]
+            const arr = Array.isArray(clientObj.annualMonths) && clientObj.annualMonths.length === 12
+                ? [...clientObj.annualMonths]
                 : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'overdue', 'na'];
-            monthsArr[new Date().getMonth()] = 'paid';
+            arr[currentMonthIdx] = 'paid';
 
-            await updateClientRecord(c.id, {
+            await updateClientRecord(clientObj.id, {
                 paid: true,
                 payment: 'Pago',
-                annualMonths: monthsArr,
-                portalReceipts: nextReceipts
+                annualMonths: arr,
+                portalReceipts: updatedReceipts
             });
-
-            showToast(`Pago! Recibo ${receiptObj.num} gerado e publicado no Portal VIP do cliente.`);
-            if (openReceiptAfter) {
-                openReceiptModal(c.id, receiptObj);
+            showToast(`Pago! Recibo ${receiptObj.num} gerado no Portal VIP.`);
+            if (opts.openReceiptAfter) {
+                openReceiptModal(clientObj.id, receiptObj);
             }
             return receiptObj;
         }
 
-        async function reverseClientPaymentAndReceipt(c, cycleKey = '') {
-            if (!c) return;
-            const resolvedCycleKey = cycleKey || `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
-            const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
-            const filteredRecs = existingRecs.filter(r => r.cycleKey !== resolvedCycleKey);
-
-            const monthsArr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
-                ? [...c.annualMonths]
+        async function reverseClientPaymentAndReceipt(clientObj, customCycleKey = null) {
+            if (!clientObj || !clientObj.id) return;
+            const currentMonthIdx = new Date().getMonth();
+            const cycleKey = customCycleKey || `${clientObj.id}_${new Date().getFullYear()}_${currentMonthIdx + 1}`;
+            const filteredReceipts = (Array.isArray(clientObj.portalReceipts) ? clientObj.portalReceipts : [])
+                .filter(r => r.cycleKey !== cycleKey);
+            const arr = Array.isArray(clientObj.annualMonths) && clientObj.annualMonths.length === 12
+                ? [...clientObj.annualMonths]
                 : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'overdue', 'na'];
-            monthsArr[new Date().getMonth()] = 'overdue';
+            arr[currentMonthIdx] = 'overdue';
 
-            await updateClientRecord(c.id, {
+            await updateClientRecord(clientObj.id, {
                 paid: false,
                 payment: 'Pendente',
-                annualMonths: monthsArr,
-                portalReceipts: filteredRecs
+                annualMonths: arr,
+                portalReceipts: filteredReceipts
             });
-
             showToast('Pagamento estornado e recibo removido do Portal VIP.');
         }
 
-        async function syncClientPortal(clientOrId, extraMerge = {}) {
-            const c = typeof clientOrId === 'string' ? clients.find(x => x.id === clientOrId) : clientOrId;
-            if (!c) return null;
-            const token = c.portalToken || generatePortalToken();
-            const mergedClient = { ...c, ...extraMerge, portalToken: token };
-
-            if (!c.portalToken || Object.keys(extraMerge).length > 0) {
-                if (!isLocalMode && db && auth && auth.currentUser) {
-                    await updateDoc(doc(db, 'clientes', c.id), { ...extraMerge, portalToken: token }).catch(() => {});
-                } else {
-                    clients = clients.map(item => item.id === c.id ? mergedClient : item);
-                    persistLocalState();
-                }
-            }
-
-            const payload = buildClientPortalPayload(mergedClient, token);
-            try { localStorage.setItem(`pm_portal_cache_${token}`, JSON.stringify(payload)); } catch (e) {}
-
-            if (!isLocalMode && db && auth && auth.currentUser) {
-                try {
-                    await setDoc(doc(db, 'portais_clientes', token), payload, { merge: true });
-                    return { token, syncedCloud: true, url: getPortalShareUrl(token) };
-                } catch (err) {
-                    return { token, syncedCloud: false, url: getPortalShareUrl(token) };
-                }
-            }
-            return { token, syncedCloud: false, url: getPortalShareUrl(token) };
-        }
-
         async function createClientRecord(data) {
-            const token = data.portalToken || generatePortalToken();
-            const fullData = { ...data, portalToken: token };
+            const token = generatePortalToken();
+            const payload = { ...data, portalToken: token };
             if (!isLocalMode && db && auth && auth.currentUser) {
-                const ref = await addDoc(collection(db, 'clientes'), fullData);
-                await syncClientPortal({ id: ref.id, ...fullData });
+                const ref = await addDoc(collection(db, 'clientes'), payload);
+                await syncClientPortal({ id: ref.id, ...payload });
             } else {
-                const created = { id: 'loc_' + Date.now(), ...fullData };
-                clients.push(created);
+                const newObj = { id: 'loc_' + Date.now(), ...payload };
+                clients.push(newObj);
                 persistLocalState();
-                await syncClientPortal(created);
+                await syncClientPortal(newObj);
                 refreshAllViews();
             }
         }
 
         async function updateClientRecord(id, updates) {
-            const existing = clients.find(c => c.id === id);
-            const token = existing?.portalToken || generatePortalToken();
-            const mergedUpdates = { ...updates, portalToken: token };
+            const currentObj = clients.find(c => c.id === id);
             if (!isLocalMode && db && auth && auth.currentUser) {
-                await updateDoc(doc(db, 'clientes', id), mergedUpdates);
-                if (existing) await syncClientPortal({ ...existing, ...mergedUpdates });
+                await updateDoc(doc(db, 'clientes', id), updates);
+                if (currentObj) await syncClientPortal({ ...currentObj, ...updates });
             } else {
-                clients = clients.map(c => c.id === id ? { ...c, ...mergedUpdates } : c);
+                clients = clients.map(c => c.id === id ? { ...c, ...updates } : c);
                 persistLocalState();
-                const updatedClient = clients.find(c => c.id === id);
-                if (updatedClient) await syncClientPortal(updatedClient);
+                const updatedObj = clients.find(c => c.id === id);
+                if (updatedObj) await syncClientPortal(updatedObj);
                 refreshAllViews();
             }
         }
@@ -1848,9 +1840,6 @@
             }
         }
 
-        // ---------------------------------------------------------------------
-        // 6. AUTENTICAÇÃO & SINCRONIZAÇÃO
-        // ---------------------------------------------------------------------
         let unsubs = [];
         function stopListeners() {
             unsubs.forEach(fn => { try { fn(); } catch (e) {} });
@@ -1861,17 +1850,21 @@
             const dot = document.getElementById('sync-dot');
             const cfgStatus = document.getElementById('cfg-sync-status');
             const cfgEmail = document.getElementById('cfg-user-email');
-            const titleEl = document.getElementById('header-company-title');
-            if (titleEl) titleEl.textContent = companyProfile.companyName || 'Piscinas Mattei';
+            const headerTitle = document.getElementById('header-company-title');
+            if (headerTitle) headerTitle.textContent = companyProfile.companyName || 'Piscinas Mattei';
 
             if (isLocalMode) {
-                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-300 shrink-0 ring-2 ring-white/20';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0 ring-2 ring-white/20';
                 if (cfgStatus) cfgStatus.textContent = 'Modo Local (Offline)';
-                if (cfgEmail) cfgEmail.textContent = 'Dados salvos neste aparelho';
-            } else if (auth && auth.currentUser) {
+                if (cfgEmail) cfgEmail.textContent = 'Dados salvos neste dispositivo';
+            } else if (!navigator.onLine) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 ring-2 ring-white/20';
+                if (cfgStatus) cfgStatus.textContent = 'Offline (Cache Ativo)';
+                if (cfgEmail) cfgEmail.textContent = auth?.currentUser?.email || 'Sincronizará ao voltar internet';
+            } else {
                 if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2 ring-white/20';
                 if (cfgStatus) cfgStatus.textContent = 'Nuvem Sincronizada';
-                if (cfgEmail) cfgEmail.textContent = auth.currentUser.email || 'Conectado';
+                if (cfgEmail) cfgEmail.textContent = auth?.currentUser?.email || 'Firebase Cloud Ativo';
             }
         }
 
@@ -1890,16 +1883,21 @@
                 clients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 persistLocalState();
                 refreshAllViews();
+                syncAllClientPortals();
             }, () => {}));
-            unsubs.push(onSnapshot(collection(db, 'historico_financeiro'), snap => {
-                finHistory = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0));
-                persistLocalState();
-                if (activeMainTab === 'business') renderFinanceiro();
-            }, () => {}));
+        }
+
+        async function syncAllClientPortals() {
+            for (const c of clients) {
+                try {
+                    await syncClientPortal(c);
+                } catch (e) {}
+            }
         }
 
         if (isLocalMode) {
             enterAppShell();
+            syncAllClientPortals();
         } else if (auth) {
             onAuthStateChanged(auth, user => {
                 if (user) {
@@ -1909,9 +1907,7 @@
                     startCloudSync();
                 } else if (!isLocalMode) {
                     stopListeners();
-                    document.getElementById('auth-loading-screen')?.classList.add('hidden');
-                    document.getElementById('app-shell')?.classList.add('hidden');
-                    document.getElementById('login-screen')?.classList.remove('hidden');
+                    window.__forceShowLogin();
                 }
             });
         } else {
@@ -1929,12 +1925,185 @@
             e.preventDefault();
             const alertEl = document.getElementById('login-alert');
             alertEl?.classList.add('hidden');
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
             try {
-                await signInWithEmailAndPassword(auth, document.getElementById('login-email').value.trim(), document.getElementById('login-password').value);
+                await signInWithEmailAndPassword(auth, email, pass);
             } catch (err) {
                 document.getElementById('login-alert-msg').textContent = 'E-mail ou senha inválidos.';
-                alertEl.className = 'p-3 rounded-xl text-xs font-semibold border bg-rose-50 text-rose-800 border-rose-200';
+                alertEl.className = 'p-3 rounded-xl text-xs font-semibold border bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200';
                 alertEl.classList.remove('hidden');
+            }
+        });
+
+        // ---------------------------------------------------------------------
+        // 10. ABA 3: CLIENTES (LISTA COMPACTA + MODAL DETALHES AO TOCAR)
+        // ---------------------------------------------------------------------
+        let selectedPlanFilter = 'Todos';
+        let activeDetailClientId = null;
+
+        function renderBaseClients() {
+            const fBox = document.getElementById('plan-type-filters');
+            fBox.innerHTML = [
+                { id: 'Todos', label: `Todos (${clients.length})` },
+                { id: 'mensal', label: `Mensalistas (${clients.filter(isClientMensal).length})` },
+                { id: 'avulsa', label: `Avulsos (${clients.filter(x => !isClientMensal(x)).length})` }
+            ].map(it => `<button type="button" data-plan-filter="${it.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${selectedPlanFilter === it.id ? 'bg-pool-600 text-white border-pool-600' : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-[#1e293b]'}">${it.label}</button>`).join('');
+
+            const q = (document.getElementById('base-search-input')?.value || '').trim().toLowerCase();
+            const filtered = clients.filter(c => {
+                const isM = isClientMensal(c);
+                const mP = selectedPlanFilter === 'Todos' || (selectedPlanFilter === 'mensal' && isM) || (selectedPlanFilter === 'avulsa' && !isM);
+                const mQ = !q || (c.name || '').toLowerCase().includes(q) || (c.address || '').toLowerCase().includes(q);
+                return mP && mQ;
+            }).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
+
+            document.getElementById('base-results-label').textContent = `${filtered.length} clientes na carteira`;
+            const listEl = document.getElementById('base-clients-list');
+            listEl.innerHTML = filtered.length === 0
+                ? '<div class="bg-white dark:bg-[#111827] p-8 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum cliente encontrado. Toque em + Novo Cliente.</div>'
+                : filtered.map(client => {
+                    const safeId = escapeHTML(client.id);
+                    const isM = isClientMensal(client);
+                    const isPaid = isClientPaid(client);
+                    const volTxt = client.volume ? `${Number(client.volume).toLocaleString('pt-BR')}L` : '25.000L';
+                    const surfTxt = client.surface || 'Azulejo';
+                    const sysTxt = client.system || 'Cloro';
+
+                    return `
+                    <article data-open-client-detail="${safeId}" role="button" tabindex="0" class="bg-white dark:bg-[#111827] hover:border-pool-400 dark:hover:border-pool-600 active:scale-[0.99] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-3.5 shadow-xs cursor-pointer transition flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h3 class="font-extrabold text-sm sm:text-base truncate">${escapeHTML(client.name)}</h3>
+                                ${!helperMode ? `
+                                    <span class="w-2 h-2 rounded-full shrink-0 ${isPaid ? 'bg-emerald-500' : 'bg-rose-500'}" title="${isPaid ? 'Em dia' : 'Pendente'}"></span>
+                                ` : ''}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">📍 ${escapeHTML(client.address || 'Endereço não informado')}</p>
+                            <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-pool-50 dark:bg-pool-950/70 text-pool-700 dark:text-pool-300 border border-pool-200/70 dark:border-pool-800">
+                                    📅 ${escapeHTML(client.day || 'Segunda')} • ${isM ? 'Mensal' : 'Avulsa'}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-[#1e293b] text-slate-600 dark:text-slate-300">
+                                    🏊 ${volTxt} • ${escapeHTML(surfTxt)} • ${escapeHTML(sysTxt)}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] text-slate-500 dark:text-slate-300 flex items-center justify-center font-black text-base shrink-0">
+                            ›
+                        </div>
+                    </article>`;
+                }).join('');
+
+            if (activeDetailClientId) {
+                const detailModalEl = document.getElementById('client-detail-modal');
+                if (detailModalEl && !detailModalEl.classList.contains('hidden')) {
+                    renderClientDetailContent(activeDetailClientId);
+                }
+            }
+        }
+
+        function renderClientDetailContent(clientId) {
+            const client = clients.find(x => x.id === clientId);
+            const card = document.getElementById('client-detail-card');
+            if (!client || !card) return;
+            const safeId = escapeHTML(client.id);
+            const isM = isClientMensal(client);
+            const isPaid = isClientPaid(client);
+            const isClientProd = isClientProductsMode(client);
+            const monthsArr = Array.isArray(client.annualMonths) && client.annualMonths.length === 12
+                ? client.annualMonths
+                : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', isPaid ? 'paid' : 'overdue', 'na'];
+
+            card.innerHTML = `
+                <div class="bg-gradient-to-r from-[#0369a1] to-[#0284c7] text-white p-4 flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-extrabold uppercase">${isM ? 'Plano Mensal' : 'Visita Avulsa'}</span>
+                            <span class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold">📅 ${escapeHTML(client.day || 'Segunda')}</span>
+                        </div>
+                        <h3 class="font-black text-base sm:text-lg mt-1 truncate">${escapeHTML(client.name)}</h3>
+                        <p class="text-[11px] text-pool-100 truncate">📍 ${escapeHTML(client.address || 'Endereço não informado')}</p>
+                    </div>
+                    <button type="button" data-close-modal="client-detail-modal" onclick="window.closeModal('client-detail-modal')" class="w-9 h-9 rounded-full bg-white/15 text-white font-black shrink-0">✕</button>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-3.5 text-xs">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155]">
+                            <span class="text-[10px] font-bold text-slate-400 block">Piscina</span>
+                            <strong class="font-extrabold">${Number(client.volume || 25000).toLocaleString('pt-BR')}L</strong>
+                            <span class="text-[10px] text-slate-500 block">${escapeHTML(client.surface || 'Azulejo')}</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155]">
+                            <span class="text-[10px] font-bold text-slate-400 block">Sistema / Prod.</span>
+                            <strong class="font-extrabold">${escapeHTML(client.system || 'Cloro')}</strong>
+                            <span class="text-[10px] text-slate-500 block">${isClientProd ? 'Prod. Cliente' : 'Prod. Mattei'}</span>
+                        </div>
+                        ${!helperMode ? `
+                            <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                                <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 block">Valor / Venc.</span>
+                                <strong class="font-black text-emerald-700 dark:text-emerald-400">${formatBRL(client.price)}</strong>
+                                <span class="text-[10px] text-emerald-700/80 block">Dia ${escapeHTML(client.dueDay || '10')}</span>
+                            </div>
+                        ` : `
+                            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155]">
+                                <span class="text-[10px] font-bold text-slate-400 block">Visitas</span>
+                                <strong class="font-extrabold">${Number(client.totalVisits) || 0}</strong>
+                                <span class="text-[10px] text-slate-500 block">Realizadas</span>
+                            </div>
+                        `}
+                    </div>
+
+                    ${client.phone ? `<div class="text-xs font-bold text-slate-600 dark:text-slate-300">📱 WhatsApp: <span>${escapeHTML(client.phone)}</span></div>` : ''}
+                    ${client.notes ? `<div class="p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">📝 ${escapeHTML(client.notes)}</div>` : ''}
+
+                    ${!helperMode ? `
+                        <div>
+                            <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Grade Anual 2026 (toque p/ alternar):</div>
+                            <div class="grid grid-cols-6 gap-1.5">
+                                ${MONTHS_SHORT.map((m, idx) => {
+                                    const st = monthsArr[idx];
+                                    let cls = 'bg-slate-100 dark:bg-[#1e293b] text-slate-400 border-slate-200 dark:border-[#334155]';
+                                    if (st === 'paid') cls = 'bg-emerald-500 text-white border-emerald-600';
+                                    if (st === 'overdue') cls = 'bg-rose-500 text-white border-rose-600';
+                                    return `<button type="button" data-cycle-month="${idx}" data-id="${safeId}" class="py-1.5 rounded-lg border text-[11px] font-black text-center ${cls}">${m}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <button type="button" data-action="open-portal-vip" data-id="${safeId}" class="w-full py-3 px-3 bg-gradient-to-r from-pool-600 to-cyan-600 hover:from-pool-700 hover:to-cyan-700 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow transition">
+                        <span>🔗 Link Portal VIP</span>
+                        <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">${client.portalToken ? 'Tempo Real' : 'Gerar Link'}</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                        <button type="button" data-action="open-whatsapp" data-id="${safeId}" class="py-2.5 bg-[#25D366] text-white rounded-xl text-xs font-extrabold">💬 WhatsApp</button>
+                        ${!helperMode ? `<button type="button" data-action="open-pix-invoice" data-id="${safeId}" class="py-2.5 bg-pool-600 text-white rounded-xl text-xs font-extrabold">💳 Fatura Pix</button>` : ''}
+                        ${!helperMode ? `<button type="button" data-action="open-receipt" data-id="${safeId}" class="py-2.5 bg-teal-600 text-white rounded-xl text-xs font-extrabold">🧾 Recibo</button>` : ''}
+                        <button type="button" data-action="open-contract" data-id="${safeId}" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 rounded-xl text-xs font-extrabold">📄 Contrato</button>
+                        <button type="button" data-action="diagnose-client" data-id="${safeId}" class="py-2.5 bg-cyan-600 text-white rounded-xl text-xs font-extrabold">🧪 Laudo / IA</button>
+                        <button type="button" data-action="edit-client" data-id="${safeId}" class="py-2.5 bg-amber-500 text-slate-950 rounded-xl text-xs font-extrabold">✎ Editar Cadastro</button>
+                    </div>
+                </div>`;
+        }
+
+        function openClientDetailModal(clientId) {
+            activeDetailClientId = clientId;
+            renderClientDetailContent(clientId);
+            openModal('client-detail-modal');
+        }
+
+        on('base-search-input', 'input', renderBaseClients);
+        on('plan-type-filters', 'click', e => {
+            const b = e.target.closest('[data-plan-filter]');
+            if (b) { selectedPlanFilter = b.getAttribute('data-plan-filter'); renderBaseClients(); }
+        });
+        on('base-clients-list', 'click', e => {
+            const cardBtn = e.target.closest('[data-open-client-detail]');
+            if (cardBtn) {
+                openClientDetailModal(cardBtn.getAttribute('data-open-client-detail'));
             }
         });
 
@@ -1964,12 +2133,15 @@
         // 7. LUCRO BLINDADO (PIN) & NAVEGAÇÃO PRINCIPAL (5 ABAS)
         // ---------------------------------------------------------------------
         function updateBlindUI() {
-            document.getElementById('blind-icon').textContent = helperMode ? '🙈' : '👁️';
-            document.getElementById('blind-label').classList.toggle('hidden', !helperMode);
-            document.getElementById('blind-banner').classList.toggle('hidden', !helperMode);
-            document.getElementById('dashboard-kpis-grid').classList.toggle('hidden', helperMode);
-            document.getElementById('dashboard-profit-card').classList.toggle('hidden', helperMode);
-            document.getElementById('dash-overdue-card').classList.toggle('hidden', helperMode);
+            const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+            const setHidden = (id, hide) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', hide); };
+
+            setText('blind-icon', helperMode ? '🙈' : '👁️');
+            setHidden('blind-label', !helperMode);
+            setHidden('blind-banner', !helperMode);
+            setHidden('dashboard-kpis-grid', helperMode);
+            setHidden('dashboard-profit-card', helperMode);
+            setHidden('dash-overdue-card', helperMode);
             refreshAllViews();
         }
 
@@ -2077,20 +2249,20 @@
             // Agenda do dia
             const selDay = document.getElementById('dash-agenda-day').value;
             const dayItems = routeItems.filter(i => i.day === selDay);
-            const agendaList = document.getElementById('dash-agenda-list');
-            agendaList.innerHTML = dayItems.length === 0
-                ? `<p class="text-xs text-slate-400 text-center py-4">Nenhuma visita agendada para ${selDay}.</p>`
+            const agendaListEl = document.getElementById('dash-agenda-list');
+            agendaListEl.innerHTML = dayItems.length === 0
+                ? `<p class="text-xs text-slate-500 text-center py-3">Nenhuma piscina agendada para ${escapeHTML(selDay)}.</p>`
                 : dayItems.map(it => {
                     const c = it.client;
                     const enc = encodeURIComponent(c.address || '');
                     return `
-                    <div class="p-3 rounded-xl border ${it.completed ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-[#334155]'} space-y-2">
+                    <div class="p-3 rounded-xl border ${it.completed ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-[#334155]'} space-y-2">
                         <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <h4 class="font-extrabold text-sm">${escapeHTML(c.name)}</h4>
-                                <p class="text-[11px] text-slate-500">📍 ${escapeHTML(c.address || '')}</p>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-extrabold truncate">${escapeHTML(c.name)}</p>
+                                <p class="text-[11px] text-slate-500 truncate">📍 ${escapeHTML(c.address || '')}</p>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${it.completed ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-900'}">${it.completed ? 'Feito' : 'Pendente'}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${it.completed ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-900'}">${it.completed ? 'Feito' : 'Pendente'}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 text-[11px]">
                             <a href="https://waze.com/ul?q=${enc}&navigate=yes" target="_blank" rel="noopener" class="py-1.5 bg-sky-500 text-white font-bold rounded-lg text-center">Waze</a>
@@ -2319,104 +2491,6 @@
         // ---------------------------------------------------------------------
         // 10. ABA 3: CLIENTES (GRADE ANUAL, CONTRATO, RECIBO & PORTAL VIP)
         // ---------------------------------------------------------------------
-        let selectedPlanFilter = 'Todos';
-
-        function renderBaseClients() {
-            const fBox = document.getElementById('plan-type-filters');
-            fBox.innerHTML = [
-                { id: 'Todos', label: `Todos (${clients.length})` },
-                { id: 'mensal', label: `Mensalistas (${clients.filter(isClientMensal).length})` },
-                { id: 'avulsa', label: `Avulsos (${clients.filter(x => !isClientMensal(x)).length})` }
-            ].map(it => `<button type="button" data-plan-filter="${it.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${selectedPlanFilter === it.id ? 'bg-pool-600 text-white border-pool-600' : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-[#1e293b]'}">${it.label}</button>`).join('');
-
-            const q = (document.getElementById('base-search-input')?.value || '').trim().toLowerCase();
-            const filtered = clients.filter(c => {
-                const isM = isClientMensal(c);
-                const mP = selectedPlanFilter === 'Todos' || (selectedPlanFilter === 'mensal' && isM) || (selectedPlanFilter === 'avulsa' && !isM);
-                const mQ = !q || (c.name || '').toLowerCase().includes(q) || (c.address || '').toLowerCase().includes(q);
-                return mP && mQ;
-            }).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
-
-            document.getElementById('base-results-label').textContent = `${filtered.length} clientes na carteira`;
-            const listEl = document.getElementById('base-clients-list');
-            listEl.innerHTML = filtered.length === 0
-                ? '<div class="bg-white dark:bg-[#111827] p-8 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum cliente encontrado. Toque em + Novo Cliente.</div>'
-                : filtered.map(client => {
-                    const safeId = escapeHTML(client.id);
-                    const monthsArr = Array.isArray(client.annualMonths) && client.annualMonths.length === 12
-                        ? client.annualMonths
-                        : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', isClientPaid(client) ? 'paid' : 'overdue', 'na'];
-
-                    return `
-                    <article class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-4 space-y-3 shadow-xs">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <h3 class="font-black text-base">${escapeHTML(client.name)}</h3>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-pool-50 dark:bg-pool-950 text-pool-700 dark:text-pool-300">${escapeHTML(client.day || 'Segunda')}</span>
-                                    ${client.volume ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-[#1e293b]">${Number(client.volume).toLocaleString('pt-BR')}L</span>` : ''}
-                                </div>
-                                <p class="text-xs text-slate-500 mt-0.5">📍 ${escapeHTML(client.address || '')}</p>
-                                ${!helperMode ? `<p class="text-xs font-extrabold text-emerald-600 mt-0.5">${formatBRL(client.price)} • Venc. dia ${client.dueDay || '10'}</p>` : ''}
-                            </div>
-                            <button type="button" data-action="edit-client" data-id="${safeId}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] text-xs font-bold">✎ Editar</button>
-                        </div>
-
-                        ${!helperMode ? `
-                            <div>
-                                <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Grade Anual 2026 (toque p/ alternar):</div>
-                                <div class="grid grid-cols-6 sm:grid-cols-12 gap-1">
-                                    ${MONTHS_SHORT.map((m, idx) => {
-                                        const st = monthsArr[idx];
-                                        let cls = 'bg-slate-100 dark:bg-[#1e293b] text-slate-400 border-slate-200 dark:border-[#334155]';
-                                        if (st === 'paid') cls = 'bg-emerald-500 text-white border-emerald-600';
-                                        if (st === 'overdue') cls = 'bg-rose-500 text-white border-rose-600';
-                                        return `<button type="button" data-cycle-month="${idx}" data-id="${safeId}" class="py-1 rounded border text-[10px] font-black text-center ${cls}">${m}</button>`;
-                                    }).join('')}
-                                </div>
-                            </div>
-                        ` : ''}
-
-                        <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] space-y-1.5">
-                            <button type="button" data-action="open-portal-vip" data-id="${safeId}" class="w-full py-2.5 px-3 bg-gradient-to-r from-pool-600 to-cyan-600 hover:from-pool-700 hover:to-cyan-700 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
-                                <span>🔗 Link Portal VIP</span>
-                                <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">${client.portalToken ? 'Tempo Real' : 'Gerar Link'}</span>
-                            </button>
-                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                                <button type="button" data-action="open-whatsapp" data-id="${safeId}" class="py-2 bg-[#25D366] text-white rounded-xl text-xs font-bold">WhatsApp</button>
-                                ${!helperMode ? `<button type="button" data-action="open-pix-invoice" data-id="${safeId}" class="py-2 bg-pool-600 text-white rounded-xl text-xs font-bold">💳 Pix</button>` : ''}
-                                ${!helperMode ? `<button type="button" data-action="open-receipt" data-id="${safeId}" class="py-2 bg-teal-600 text-white rounded-xl text-xs font-bold">🧾 Recibo</button>` : ''}
-                                <button type="button" data-action="open-contract" data-id="${safeId}" class="py-2 bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold">📄 Contrato</button>
-                                <button type="button" data-action="diagnose-client" data-id="${safeId}" class="py-2 bg-cyan-600 text-white rounded-xl text-xs font-bold">🧪 Laudo</button>
-                            </div>
-                        </div>
-                    </article>`;
-                }).join('');
-        }
-
-        on('base-search-input', 'input', renderBaseClients);
-        on('plan-type-filters', 'click', e => {
-            const b = e.target.closest('[data-plan-filter]');
-            if (b) { selectedPlanFilter = b.getAttribute('data-plan-filter'); renderBaseClients(); }
-        });
-        on('base-clients-list', 'click', e => {
-            const mBtn = e.target.closest('[data-cycle-month]');
-            if (mBtn) {
-                const cid = mBtn.getAttribute('data-id');
-                const idx = parseInt(mBtn.getAttribute('data-cycle-month'), 10);
-                const c = clients.find(x => x.id === cid);
-                if (!c) return;
-                const arr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
-                    ? [...c.annualMonths]
-                    : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', isClientPaid(c) ? 'paid' : 'overdue', 'na'];
-                const order = ['paid', 'overdue', 'na'];
-                arr[idx] = order[(order.indexOf(arr[idx]) + 1) % order.length];
-                const isNovPaid = arr[10] === 'paid';
-                updateClientRecord(cid, { annualMonths: arr, paid: isNovPaid, payment: isNovPaid ? 'Pago' : 'Pendente' });
-                showToast('Status mensal atualizado!');
-            }
-        });
-
         // ---------------------------------------------------------------------
         // 11. ABA 4: DIAGNÓSTICO IA & LAUDO TÉCNICO OFICIAL
         // ---------------------------------------------------------------------
@@ -2501,11 +2575,17 @@
 
         on('btn-run-diagnosis', 'click', async () => {
             const vol = parseFloat(document.getElementById('diag-volume').value) || 25000;
+            const surface = document.getElementById('diag-surface')?.value || 'Azulejo / Pastilha';
+            const system = document.getElementById('diag-system')?.value || 'Cloro Convencional';
             const prob = document.getElementById('diag-problem').value.trim() || 'Manutenção e equilíbrio';
             const selClient = clients.find(c => c.id === document.getElementById('diag-client-select').value);
             const m3 = vol / 1000;
             const isGreen = prob.toLowerCase().includes('verde');
             const isWell = prob.toLowerCase().includes('poço') || prob.toLowerCase().includes('ferrugem');
+
+            const btn = document.getElementById('btn-run-diagnosis');
+            const origText = btn ? btn.textContent : '';
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Analisando piscina...'; }
 
             let title = 'Clarificação & Equilíbrio Químico';
             let steps = [
@@ -2513,6 +2593,8 @@
                 `2. Aplique ${Math.round(4 * m3)}g de Cloro Granulado dissolvido em balde.`,
                 `3. Aplique ${Math.round(6 * m3)}ml de Clarificante em Recircular por 30 min.`
             ];
+            let sourceLabel = `Protocolo Offline (${vol.toLocaleString('pt-BR')}L)`;
+
             if (isWell) {
                 title = 'Oxidação de Metais (Água de Poço)';
                 steps = [
@@ -2529,15 +2611,47 @@
                 ];
             }
 
+            const geminiKey = (localStorage.getItem('pm_gemini_key') || '').trim();
+            if (geminiKey && navigator.onLine) {
+                try {
+                    const phVal = document.getElementById('param-ph')?.value || 'não medido';
+                    const clVal = document.getElementById('param-cl')?.value || 'não medido';
+                    const alkVal = document.getElementById('param-alk')?.value || 'não medido';
+                    const cyaVal = document.getElementById('param-cya')?.value || 'não medido';
+                    const parts = [{
+                        text: `Você é um técnico especialista em tratamento de piscinas no Brasil. Analise: Volume=${vol}L, Revestimento=${surface}, Sistema=${system}, pH=${phVal}, Cloro=${clVal}, Alcalinidade=${alkVal}, Cianúrico=${cyaVal}, Problema="${prob}". Responda APENAS um JSON válido: {"title":"Título curto do diagnóstico","steps":["1. Passo exato com dosagem em g ou ml","2. Passo 2","3. Passo 3"]}`
+                    }];
+                    if (diagPhotoBase64) {
+                        parts.push({ inlineData: { mimeType: 'image/jpeg', data: diagPhotoBase64 } });
+                    }
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts }] })
+                    });
+                    const data = await resp.json();
+                    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+                    if (parsed?.title && Array.isArray(parsed?.steps) && parsed.steps.length > 0) {
+                        title = parsed.title;
+                        steps = parsed.steps;
+                        sourceLabel = `IA Gemini 2.5 Flash (${vol.toLocaleString('pt-BR')}L)`;
+                    }
+                } catch (e) {}
+            }
+
+            if (btn) { btn.disabled = false; btn.textContent = origText; }
+
             diagHistory.unshift({ title, clientName: selClient ? selClient.name : 'Avulso', date: new Date().toLocaleDateString('pt-BR') });
             persistLocalState();
-            document.getElementById('diag-history-count').textContent = diagHistory.length;
+            const histCountEl = document.getElementById('diag-history-count');
+            if (histCountEl) histCountEl.textContent = diagHistory.length;
 
             const box = document.getElementById('diag-result-container');
             box.classList.remove('hidden');
             box.innerHTML = `
                 <div class="bg-white dark:bg-[#111827] p-4 rounded-2xl border-2 border-pool-500/40 space-y-2.5">
-                    <span class="px-2 py-0.5 rounded bg-pool-100 dark:bg-pool-950 text-pool-800 dark:text-pool-300 text-[10px] font-black uppercase">Protocolo Recomendado (${vol.toLocaleString('pt-BR')}L)</span>
+                    <span class="px-2 py-0.5 rounded bg-pool-100 dark:bg-pool-950 text-pool-800 dark:text-pool-300 text-[10px] font-black uppercase">${escapeHTML(sourceLabel)}</span>
                     <h3 class="text-base font-black">${escapeHTML(title)}</h3>
                     <div class="space-y-1.5 text-xs">${steps.map(s => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155]">${escapeHTML(s)}</div>`).join('')}</div>
                 </div>`;
@@ -2777,7 +2891,7 @@
                 }).join('');
         }
 
-        on('base-clients-list', 'click', async e => {
+        on('client-detail-card', 'click', async e => {
             const mBtn = e.target.closest('[data-cycle-month]');
             if (mBtn) {
                 const cid = mBtn.getAttribute('data-id');
@@ -2821,7 +2935,10 @@
                     });
                     showToast('Status mensal atualizado e recibo ajustado no Portal VIP!');
                 }
+                renderClientDetailContent(cid);
+                return;
             }
+            handleCardAction(e);
         });
 
         on('fin-search-input', 'input', renderFinanceiro);
@@ -3065,11 +3182,14 @@
                 const text = `Olá *${c.name}*! 👋\nSegue sua fatura *${companyProfile.companyName}* (${monthLabel}):\n💰 *Valor:* ${formatBRL(totalDue)}\n📅 *Vencimento:* Dia ${c.dueDay || '10'}\n🔑 *Chave Pix:* ${companyProfile.pixKey}\n\n📋 *Pix Copia e Cola:*\n${brCode}`;
                 let ph = (c.phone || '').replace(/\D/g, '');
                 if (ph.length > 0 && ph.length <= 11) ph = '55' + ph;
-                if (blob && navigator.share && navigator.canShare) {
-                    const file = new File([blob], `Fatura_Pix_${c.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`, { type: 'image/png' });
-                    if (navigator.canShare({ files: [file] })) {
-                        try { await navigator.share({ title: `Fatura Pix - ${c.name}`, text, files: [file] }); return; } catch (e) {}
-                    }
+                if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+                    try {
+                        const file = new File([blob], `Fatura_Pix_${c.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`, { type: 'image/png' });
+                        if (navigator.canShare({ files: [file] })) {
+                            await navigator.share({ title: `Fatura Pix - ${c.name}`, text, files: [file] });
+                            return;
+                        }
+                    } catch (e) {}
                 }
                 if (blob) {
                     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Fatura_Pix_${c.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`; a.click();
@@ -3677,12 +3797,6 @@
             showToast('Dados da empresa, Pix e Portal VIP salvos!');
         });
 
-        async function syncAllClientPortals() {
-            for (const c of clients) {
-                await syncClientPortal(c);
-            }
-        }
-
         window.addEventListener('online', () => {
             updateSyncStatusUI();
             syncAllClientPortals();
@@ -3831,7 +3945,8 @@
             if (badgeCli) { badgeCli.textContent = clients.length; badgeCli.classList.toggle('hidden', clients.length <= 0); }
             const badgeBiz = document.getElementById('nav-badge-business');
             if (badgeBiz) { badgeBiz.textContent = pendingFin; badgeBiz.classList.toggle('hidden', pendingFin <= 0 || helperMode); }
-            document.getElementById('diag-history-count').textContent = diagHistory.length;
+            const histDiagEl = document.getElementById('diag-history-count');
+            if (histDiagEl) histDiagEl.textContent = diagHistory.length;
 
             populateClientDropdowns();
             renderDashboard();
