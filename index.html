@@ -1701,8 +1701,81 @@
                 homeStock: homeStockList,
                 visits: recentVisits.slice(0, 8),
                 billing: { monthLabel: monthRef, dueDay: c.dueDay || '10', amount: totalDue, paid: isPaid, pixPayload: brCode },
-                receipts: clientReceipts.slice(0, 12)
+                receipts: clientReceipts.slice(0, 15)
             };
+        }
+
+        function buildAutoReceiptForClient(c, { method = 'Pix', reference = '', amount = null, cycleKey = '' } = {}) {
+            receiptSeq += 1;
+            persistLocalState();
+            const year = new Date().getFullYear();
+            const receiptNum = `#REC-${year}-${String(receiptSeq).padStart(4, '0')}`;
+            const dateStr = new Date().toLocaleDateString('pt-BR');
+            const monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            const capitalizedMonth = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
+            const finalAmount = amount !== null ? (parseFloat(amount) || 0) : (parseFloat(c.price) || 0);
+            const finalRef = reference || (isClientMensal(c) ? `Manutenção Mensal - ${capitalizedMonth}` : `Limpeza Avulsa - ${dateStr}`);
+            const finalCycleKey = cycleKey || `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
+
+            return {
+                id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                num: receiptNum,
+                cycleKey: finalCycleKey,
+                date: dateStr,
+                amount: finalAmount,
+                amountWords: numberToBRLWords(finalAmount),
+                reference: finalRef,
+                method,
+                status: 'PAGO'
+            };
+        }
+
+        async function markClientPaidWithAutoReceipt(c, { method = 'Pix', reference = '', amount = null, cycleKey = '', openReceiptAfter = false } = {}) {
+            if (!c) return null;
+            const resolvedCycleKey = cycleKey || `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
+            const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
+            const alreadyForCycle = existingRecs.find(r => r.cycleKey === resolvedCycleKey);
+            const receiptObj = alreadyForCycle || buildAutoReceiptForClient(c, { method, reference, amount, cycleKey: resolvedCycleKey });
+            const nextReceipts = alreadyForCycle ? existingRecs : [receiptObj, ...existingRecs].slice(0, 15);
+
+            const monthsArr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
+                ? [...c.annualMonths]
+                : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'overdue', 'na'];
+            monthsArr[new Date().getMonth()] = 'paid';
+
+            await updateClientRecord(c.id, {
+                paid: true,
+                payment: 'Pago',
+                annualMonths: monthsArr,
+                portalReceipts: nextReceipts
+            });
+
+            showToast(`Pago! Recibo ${receiptObj.num} gerado e publicado no Portal VIP do cliente.`);
+            if (openReceiptAfter) {
+                openReceiptModal(c.id, receiptObj);
+            }
+            return receiptObj;
+        }
+
+        async function reverseClientPaymentAndReceipt(c, cycleKey = '') {
+            if (!c) return;
+            const resolvedCycleKey = cycleKey || `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
+            const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
+            const filteredRecs = existingRecs.filter(r => r.cycleKey !== resolvedCycleKey);
+
+            const monthsArr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
+                ? [...c.annualMonths]
+                : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'overdue', 'na'];
+            monthsArr[new Date().getMonth()] = 'overdue';
+
+            await updateClientRecord(c.id, {
+                paid: false,
+                payment: 'Pendente',
+                annualMonths: monthsArr,
+                portalReceipts: filteredRecs
+            });
+
+            showToast('Pagamento estornado e recibo removido do Portal VIP.');
         }
 
         async function syncClientPortal(clientOrId, extraMerge = {}) {
@@ -2667,49 +2740,86 @@
             const q = (document.getElementById('fin-search-input')?.value || '').trim().toLowerCase();
             const filtered = entries.filter(e => {
                 const mS = selectedFinFilter === 'Todos' || (selectedFinFilter === 'Pago' && e.paid) || (selectedFinFilter === 'Pendente' && !e.paid);
-                const mQ = !q || (e.clientName || '').toLowerCase().includes(q);
+                const mQ = !q || (e.clientName || '').toLowerCase().includes(q) || (e.label || '').toLowerCase().includes(q);
                 return mS && mQ;
             });
 
-            document.getElementById('fin-clients-list').innerHTML = filtered.length === 0
-                ? '<div class="bg-white dark:bg-[#111827] p-6 rounded-2xl text-center text-xs text-slate-500">Nenhum lançamento encontrado.</div>'
-                : filtered.map((ent, idx) => {
+            const listEl = document.getElementById('fin-clients-list');
+            if (!listEl) return;
+            listEl.innerHTML = filtered.length === 0
+                ? '<div class="bg-white dark:bg-[#111827] p-8 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum lançamento encontrado.</div>'
+                : filtered.map(ent => {
                     const safeId = escapeHTML(ent.clientId);
                     const prior = isCurrent ? getPriorDebtByClient(ent.clientId) : { owed: 0, months: [] };
                     return `
-                    <article class="bg-white dark:bg-[#111827] rounded-2xl border ${ent.paid ? 'border-emerald-200 dark:border-emerald-800' : 'border-amber-300 dark:border-amber-800'} p-4 space-y-2.5 shadow-xs">
+                    <article class="bg-white dark:bg-[#111827] rounded-2xl border ${ent.paid ? 'border-emerald-200 dark:border-emerald-800/70' : 'border-amber-300 dark:border-amber-800/70'} p-4 space-y-2.5 shadow-xs">
                         <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <h3 class="font-extrabold text-base">${escapeHTML(ent.clientName)}</h3>
-                                <span class="text-[11px] text-slate-500">${escapeHTML(ent.label)}</span>
-                                ${prior.owed > 0 ? `<p class="mt-1 px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-[10px] font-bold text-rose-700 dark:text-rose-300">⚠️ Pendência anterior: ${formatBRL(prior.owed)} (${escapeHTML(prior.months.join(', '))})</p>` : ''}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h3 class="font-extrabold text-sm sm:text-base">${escapeHTML(ent.clientName)}</h3>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300">${escapeHTML(ent.label)}</span>
+                                </div>
+                                ${prior.owed > 0 ? `<p class="mt-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-[11px] font-bold text-rose-700 dark:text-rose-300">⚠️ Pendência anterior: ${formatBRL(prior.owed)} (${escapeHTML(prior.months.join(', '))})</p>` : ''}
                             </div>
-                            <div class="text-right">
+                            <div class="text-right shrink-0">
                                 <p class="text-base font-black ${ent.paid ? 'text-emerald-600' : 'text-amber-600'}">${formatBRL(ent.value)}</p>
-                                <span class="text-[10px] font-black uppercase">${ent.paid ? 'Pago' : 'Pendente'}</span>
+                                <span class="text-[10px] font-extrabold uppercase ${ent.paid ? 'text-emerald-600' : 'text-amber-600'}">${ent.paid ? 'Pago' : 'Pendente'}</span>
                             </div>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-[#1e293b] text-xs">
-                            <button type="button" data-action="open-pix-invoice" data-id="${safeId}" class="py-2 bg-pool-600 text-white rounded-xl font-bold">💳 Fatura Pix</button>
-                            <button type="button" data-action="open-receipt" data-id="${safeId}" class="py-2 bg-teal-600 text-white rounded-xl font-bold">🧾 Recibo</button>
-                            ${isCurrent
-                                ? `<button type="button" data-action="toggle-payment" data-id="${safeId}" class="py-2 rounded-xl font-bold ${ent.paid ? 'bg-slate-100 dark:bg-[#1e293b]' : 'bg-emerald-600 text-white'}">${ent.paid ? 'Estornar' : 'Quitar'}</button>`
-                                : `<button type="button" data-hist-toggle="${idx}" class="py-2 rounded-xl font-bold bg-emerald-600 text-white">${ent.paid ? 'Estornar' : 'Baixar'}</button>`}
-                        </div>
+                        ${isCurrent ? `
+                            <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] grid grid-cols-3 gap-1.5">
+                                <button type="button" data-action="toggle-payment" data-id="${safeId}" class="py-2 rounded-xl text-xs font-extrabold ${ent.paid ? 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300' : 'bg-emerald-600 text-white'}">${ent.paid ? 'Estornar' : 'Quitar'}</button>
+                                <button type="button" data-action="open-pix-invoice" data-id="${safeId}" class="py-2 bg-pool-600 text-white rounded-xl text-xs font-extrabold">💳 Pix</button>
+                                <button type="button" data-action="open-receipt" data-id="${safeId}" class="py-2 bg-teal-600 text-white rounded-xl text-xs font-extrabold">🧾 Recibo</button>
+                            </div>
+                        ` : ''}
                     </article>`;
                 }).join('');
         }
 
-        on('fin-clients-list', 'click', e => {
-            const hBtn = e.target.closest('[data-hist-toggle]');
-            if (hBtn && finMonthIndex >= 0 && finHistory[finMonthIndex]) {
-                const idx = parseInt(hBtn.getAttribute('data-hist-toggle'), 10);
-                const snap = finHistory[finMonthIndex];
-                if (snap.entries && snap.entries[idx]) {
-                    snap.entries[idx].paid = !snap.entries[idx].paid;
-                    persistLocalState();
-                    renderFinanceiro();
-                    showToast('Status atualizado no histórico!');
+        on('base-clients-list', 'click', async e => {
+            const mBtn = e.target.closest('[data-cycle-month]');
+            if (mBtn) {
+                const cid = mBtn.getAttribute('data-id');
+                const idx = parseInt(mBtn.getAttribute('data-cycle-month'), 10);
+                const c = clients.find(x => x.id === cid);
+                if (!c) return;
+                const currentMonthIdx = new Date().getMonth();
+                const arr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
+                    ? [...c.annualMonths]
+                    : ['paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', 'paid', isClientPaid(c) ? 'paid' : 'overdue', 'na'];
+                const order = ['paid', 'overdue', 'na'];
+                const nextStatus = order[(order.indexOf(arr[idx]) + 1) % order.length];
+                arr[idx] = nextStatus;
+                const monthCycleKey = `${c.id}_${new Date().getFullYear()}_${idx + 1}`;
+                const monthLabelPt = new Date(new Date().getFullYear(), idx, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                const capMonthLabel = monthLabelPt.charAt(0).toUpperCase() + monthLabelPt.slice(1);
+
+                if (nextStatus === 'paid') {
+                    const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
+                    const hasRec = existingRecs.some(r => r.cycleKey === monthCycleKey);
+                    const recObj = hasRec ? null : buildAutoReceiptForClient(c, {
+                        method: 'Pix',
+                        reference: `Manutenção Mensal - ${capMonthLabel}`,
+                        cycleKey: monthCycleKey
+                    });
+                    const updatedRecs = recObj ? [recObj, ...existingRecs].slice(0, 15) : existingRecs;
+                    await updateClientRecord(cid, {
+                        annualMonths: arr,
+                        paid: idx === currentMonthIdx ? true : isClientPaid(c),
+                        payment: idx === currentMonthIdx ? 'Pago' : (isClientPaid(c) ? 'Pago' : 'Pendente'),
+                        portalReceipts: updatedRecs
+                    });
+                    showToast(recObj ? `Quitado! Recibo ${recObj.num} enviado ao Portal VIP.` : 'Mês marcado como Pago!');
+                } else {
+                    const filteredRecs = (Array.isArray(c.portalReceipts) ? c.portalReceipts : []).filter(r => r.cycleKey !== monthCycleKey);
+                    await updateClientRecord(cid, {
+                        annualMonths: arr,
+                        paid: idx === currentMonthIdx ? false : isClientPaid(c),
+                        payment: idx === currentMonthIdx ? 'Pendente' : (isClientPaid(c) ? 'Pago' : 'Pendente'),
+                        portalReceipts: filteredRecs
+                    });
+                    showToast('Status mensal atualizado e recibo ajustado no Portal VIP!');
                 }
             }
         });
@@ -2967,10 +3077,11 @@
                 window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
             });
             on('btn-pix-confirm-paid', 'click', async () => {
-                await updateClientRecord(c.id, { paid: true, payment: 'Pago' });
                 closeModal('pix-invoice-modal');
-                showToast('Recebimento confirmado!');
-                openReceiptModal(c.id);
+                await markClientPaidWithAutoReceipt(c, {
+                    method: 'Pix',
+                    openReceiptAfter: true
+                });
             });
         }
 
@@ -3064,15 +3175,34 @@
         }
 
         // Recibo Oficial de Pagamento (Sequencial + Valor por Extenso + PNG 2x + WhatsApp)
-        function openReceiptModal(clientId) {
+        function openReceiptModal(clientId, existingReceipt = null) {
             const c = clients.find(x => x.id === clientId);
             if (!c) return;
-            receiptSeq += 1;
-            persistLocalState();
-            const receiptNum = `#REC-2026-${String(receiptSeq).padStart(4, '0')}`;
-            const todayStr = new Date().toLocaleDateString('pt-BR');
-            const monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-            const defaultRef = `Manutenção de Piscina - ${monthYear.charAt(0).toUpperCase() + monthYear.slice(1)}`;
+            const currentCycleKey = `${c.id}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
+            const savedRec = existingReceipt || (Array.isArray(c.portalReceipts) ? c.portalReceipts.find(r => r.cycleKey === currentCycleKey) : null);
+
+            let receiptNum;
+            let todayStr;
+            let defaultAmount;
+            let defaultMethod;
+            let defaultRef;
+
+            if (savedRec) {
+                receiptNum = savedRec.num;
+                todayStr = savedRec.date;
+                defaultAmount = parseFloat(savedRec.amount) || parseFloat(c.price) || 0;
+                defaultMethod = savedRec.method || 'Pix';
+                defaultRef = savedRec.reference;
+            } else {
+                receiptSeq += 1;
+                persistLocalState();
+                receiptNum = `#REC-${new Date().getFullYear()}-${String(receiptSeq).padStart(4, '0')}`;
+                todayStr = new Date().toLocaleDateString('pt-BR');
+                defaultAmount = parseFloat(c.price) || 0;
+                defaultMethod = 'Pix';
+                const monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                defaultRef = `Manutenção de Piscina - ${monthYear.charAt(0).toUpperCase() + monthYear.slice(1)}`;
+            }
             const card = document.getElementById('receipt-card');
 
             card.innerHTML = `
@@ -3084,13 +3214,17 @@
                     <button type="button" data-close-modal="receipt-modal" onclick="window.closeModal('receipt-modal')" class="w-9 h-9 rounded-full bg-white/15 text-white font-black">✕</button>
                 </div>
                 <div class="p-4 sm:p-5 space-y-3 text-xs">
+                    <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center justify-between">
+                        <span>✅ Disponível automaticamente no Portal VIP do cliente</span>
+                        <span class="font-mono text-[10px]">${receiptNum}</span>
+                    </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <input type="number" step="0.01" id="rec-amount" value="${parseFloat(c.price) || 0}" class="px-3 py-2 bg-slate-100 rounded-xl font-black">
+                        <input type="number" step="0.01" id="rec-amount" value="${defaultAmount}" class="px-3 py-2 bg-slate-100 rounded-xl font-black">
                         <select id="rec-method" class="px-3 py-2 bg-slate-100 rounded-xl font-bold">
-                            <option value="Pix">Pix</option>
-                            <option value="Dinheiro">Dinheiro</option>
-                            <option value="Transferência">Transferência</option>
-                            <option value="Cartão">Cartão</option>
+                            <option value="Pix" ${defaultMethod === 'Pix' ? 'selected' : ''}>Pix</option>
+                            <option value="Dinheiro" ${defaultMethod === 'Dinheiro' ? 'selected' : ''}>Dinheiro</option>
+                            <option value="Transferência" ${defaultMethod === 'Transferência' ? 'selected' : ''}>Transferência</option>
+                            <option value="Cartão" ${defaultMethod === 'Cartão' ? 'selected' : ''}>Cartão</option>
                         </select>
                     </div>
                     <input type="text" id="rec-reference" value="${escapeHTML(defaultRef)}" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-bold">
@@ -3100,9 +3234,9 @@
                             <span class="font-black text-emerald-800 uppercase">${escapeHTML(companyProfile.companyName)}</span>
                             <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">✓ PAGO / QUITADO</span>
                         </div>
-                        <div class="text-2xl font-black text-slate-900" id="rec-preview-val">${formatBRL(c.price)}</div>
+                        <div class="text-2xl font-black text-slate-900" id="rec-preview-val">${formatBRL(defaultAmount)}</div>
                         <p class="text-[11px] leading-relaxed">
-                            Recebemos de <strong>${escapeHTML(c.name)}</strong> a importância de <strong id="rec-preview-words">(${escapeHTML(numberToBRLWords(c.price))})</strong>, referente a <strong id="rec-preview-ref">${escapeHTML(defaultRef)}</strong>, pago via <strong id="rec-preview-method">Pix</strong>.
+                            Recebemos de <strong>${escapeHTML(c.name)}</strong> a importância de <strong id="rec-preview-words">(${escapeHTML(numberToBRLWords(defaultAmount))})</strong>, referente a <strong id="rec-preview-ref">${escapeHTML(defaultRef)}</strong>, pago via <strong id="rec-preview-method">${escapeHTML(defaultMethod)}</strong>.
                         </p>
                     </div>
 
@@ -3123,6 +3257,30 @@
                 return { company: companyProfile, receiptNum, clientName: c.name, amount, reference, method, dateStr: todayStr };
             };
 
+            const persistReceiptToPortal = async () => {
+                const p = getPayload();
+                const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
+                const updatedRecObj = {
+                    id: savedRec?.id || ('rec_' + Date.now()),
+                    num: p.receiptNum,
+                    cycleKey: savedRec?.cycleKey || currentCycleKey,
+                    date: p.dateStr,
+                    amount: p.amount,
+                    amountWords: numberToBRLWords(p.amount),
+                    method: p.method,
+                    reference: p.reference,
+                    status: 'PAGO'
+                };
+                const nextList = existingRecs.some(r => r.num === p.receiptNum)
+                    ? existingRecs.map(r => r.num === p.receiptNum ? updatedRecObj : r)
+                    : [updatedRecObj, ...existingRecs].slice(0, 15);
+                await updateClientRecord(c.id, {
+                    paid: true,
+                    payment: 'Pago',
+                    portalReceipts: nextList
+                });
+            };
+
             const syncPreview = () => {
                 const p = getPayload();
                 document.getElementById('rec-preview-val').textContent = formatBRL(p.amount);
@@ -3135,25 +3293,21 @@
             on('rec-reference', 'input', syncPreview);
 
             on('btn-rec-dl-png', 'click', async () => {
+                await persistReceiptToPortal();
                 const p = getPayload();
                 const blob = await generateReceiptPNG(p);
                 if (!blob) return;
                 const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Recibo_${receiptNum.replace(/[^a-zA-Z0-9]/g, '_')}.png`; a.click();
-                showToast('Recibo PNG baixado!');
+                showToast('Recibo PNG baixado e salvo no Portal VIP!');
             });
 
             on('btn-rec-send-wa', 'click', async () => {
+                await persistReceiptToPortal();
                 const p = getPayload();
-                const existingRecs = Array.isArray(c.portalReceipts) ? c.portalReceipts : [];
-                if (!existingRecs.some(r => r.num === p.receiptNum)) {
-                    await updateClientRecord(c.id, {
-                        paid: true,
-                        payment: 'Pago',
-                        portalReceipts: [{ id: 'rec_' + Date.now(), num: p.receiptNum, date: p.dateStr, amount: p.amount, method: p.method, reference: p.reference }, ...existingRecs].slice(0, 15)
-                    });
-                }
                 const blob = await generateReceiptPNG(p);
-                const msg = `*RECIBO DE PAGAMENTO (${p.receiptNum}) — ${companyProfile.companyName}*\n👤 *Cliente:* ${c.name}\n💰 *Valor:* *${formatBRL(p.amount)}* (${numberToBRLWords(p.amount)})\n📌 *Referência:* ${p.reference}\n💳 *Forma:* ${p.method}\n✅ *Status:* PAGO / QUITADO`;
+                const updatedClient = clients.find(x => x.id === c.id) || c;
+                const portalNote = updatedClient.portalToken ? `\n🔗 *Acesse também no seu Portal VIP:* ${getPortalShareUrl(updatedClient.portalToken)}` : '';
+                const msg = `*RECIBO DE PAGAMENTO (${p.receiptNum}) — ${companyProfile.companyName}*\n👤 *Cliente:* ${c.name}\n💰 *Valor:* *${formatBRL(p.amount)}* (${numberToBRLWords(p.amount)})\n📌 *Referência:* ${p.reference}\n💳 *Forma:* ${p.method}\n✅ *Status:* PAGO / QUITADO${portalNote}`;
                 let ph = (c.phone || '').replace(/\D/g, '');
                 if (ph.length > 0 && ph.length <= 11) ph = '55' + ph;
                 if (blob && navigator.share && navigator.canShare) {
@@ -3351,6 +3505,8 @@
             const planType = document.getElementById('client-plan-type').value;
             const productMode = document.getElementById('client-product-mode').value;
             const paid = document.getElementById('client-paid').checked;
+            const existingClient = id ? clients.find(x => x.id === id) : null;
+            const currentCycleKey = `${id || 'new'}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
             const data = {
                 planType,
                 productMode,
@@ -3372,14 +3528,26 @@
             };
             closeModal('client-modal');
             if (id) {
+                const wasPaid = existingClient ? isClientPaid(existingClient) : false;
                 await updateClientRecord(id, data);
-                showToast('Cliente atualizado!');
+                const updatedObj = clients.find(x => x.id === id) || { ...existingClient, ...data, id };
+                if (paid && !wasPaid) {
+                    await markClientPaidWithAutoReceipt(updatedObj, { method: 'Pix', cycleKey: currentCycleKey });
+                } else if (!paid && wasPaid) {
+                    await reverseClientPaymentAndReceipt(updatedObj, currentCycleKey);
+                } else {
+                    showToast('Cliente atualizado!');
+                }
             } else {
                 data.completed = false;
                 data.extraVisits = [];
                 data.createdAt = Date.now();
+                if (paid) {
+                    const initialRec = buildAutoReceiptForClient({ id: 'init', ...data }, { method: 'Pix' });
+                    data.portalReceipts = [initialRec];
+                }
                 await createClientRecord(data);
-                showToast('Cliente cadastrado!');
+                showToast(paid ? 'Cliente cadastrado e recibo publicado no Portal VIP!' : 'Cliente cadastrado!');
             }
         });
 
@@ -3584,8 +3752,11 @@
                 if (c.volume) document.getElementById('diag-volume').value = c.volume;
             } else if (act === 'toggle-payment') {
                 const next = !isClientPaid(c);
-                updateClientRecord(id, { paid: next, payment: next ? 'Pago' : 'Pendente' });
-                showToast(next ? 'Mensalidade marcada como Paga!' : 'Status alterado para Pendente.');
+                if (next) {
+                    markClientPaidWithAutoReceipt(c, { method: 'Pix' });
+                } else {
+                    reverseClientPaymentAndReceipt(c);
+                }
             } else if (act === 'toggle-complete') {
                 const next = !isClientCompleted(c);
                 const updates = { completed: next, cleanedThisWeek: next };
