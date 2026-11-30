@@ -3360,10 +3360,9 @@
                         <button type="button" id="btn-vip-send-whatsapp" class="w-full py-3.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-black text-xs rounded-xl shadow-lg">
                             📲 Enviar Link Portal VIP no WhatsApp
                         </button>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-2 gap-2">
                             <button type="button" id="btn-vip-copy-link" class="py-2.5 bg-pool-600 text-white font-extrabold text-[11px] rounded-xl">📋 Copiar Link</button>
                             <a href="${escapeHTML(shareUrl)}" target="_blank" rel="noopener" class="py-2.5 bg-slate-800 text-white font-extrabold text-[11px] rounded-xl text-center">👁️ Abrir Portal</a>
-                            <button type="button" id="btn-vip-force-sync" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-extrabold text-[11px] rounded-xl">🔄 Sincronizar</button>
                         </div>
                     </div>
                 </div>`;
@@ -3373,22 +3372,17 @@
                 try { navigator.clipboard?.writeText(shareUrl); } catch (e) {}
                 showToast('Link do Portal VIP copiado!');
             });
-            on('btn-vip-force-sync', 'click', async () => {
-                const res = await syncClientPortal(updatedClient);
-                showToast(res?.syncedCloud ? 'Portal sincronizado em tempo real!' : 'Dados atualizados localmente!');
-            });
             on('btn-vip-send-whatsapp', 'click', async () => {
                 await syncClientPortal(updatedClient);
                 const firstName = (updatedClient.name || 'Cliente').split(' ')[0];
                 const msg =
-                    `Olá *${firstName}*, tudo bem? 🏊‍♂️✨\n\n` +
-                    `Liberamos o seu *Portal VIP da Piscina* da *${companyProfile.companyName}*!\n\n` +
-                    `Por esse link exclusivo você acompanha em tempo real:\n` +
-                    `✅ Semáforo de liberação para banho\n` +
-                    `📸 Fotos Antes & Depois e Laudos Técnicos\n` +
-                    `📊 Parâmetros químicos (pH, Cloro e Alcalinidade)\n` +
-                    `📄 Contrato, Fatura Pix e Recibos\n\n` +
-                    `👉 *Acesse agora:* ${shareUrl}`;
+                    `Olá *${firstName}*! 👋\n\n` +
+                    `Aqui está o link exclusivo do *Portal VIP da sua Piscina* (${companyProfile.companyName}):\n` +
+                    `${shareUrl}\n\n` +
+                    `Por lá você acompanha em tempo real:\n` +
+                    `• 🟢 Liberação para banho e parâmetros (pH / Cloro)\n` +
+                    `• 📸 Fotos Antes & Depois e Laudos Técnicos\n` +
+                    `• 📄 Contrato, Fatura Pix e Recibos`;
                 let ph = (updatedClient.phone || '').replace(/\D/g, '');
                 if (ph.length > 0 && ph.length <= 11) ph = '55' + ph;
                 window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
@@ -3396,38 +3390,48 @@
         }
 
         // ---------------------------------------------------------------------
-        // 14. CADASTRO DE CLIENTE, WHATSAPP, TIMER & CONFIGURAÇÕES
+        // 14. CADASTRO / EDIÇÃO DE CLIENTE & ESTOQUE NA CASA
         // ---------------------------------------------------------------------
         let editingHomeStockMap = {};
 
         function renderHomeStockEditor() {
-            const box = document.getElementById('client-home-stock-editor');
-            box.innerHTML = CLIENT_HOME_CATALOG.map(it => {
-                const entry = editingHomeStockMap[it.id];
+            const container = document.getElementById('client-home-stock-editor');
+            if (!container) return;
+            container.innerHTML = CLIENT_HOME_CATALOG.map(item => {
+                const entry = editingHomeStockMap[item.id];
                 const checked = Boolean(entry);
-                const qty = checked ? entry.qty : it.defaultQty;
-                return `<div class="p-2 rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] flex items-center justify-between gap-2">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" data-home-chk="${it.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-teal-600">
-                        <span class="font-bold">${escapeHTML(it.name)}</span>
+                const qty = checked ? entry.qty : item.defaultQty;
+                return `
+                <div class="p-2 rounded-xl border ${checked ? 'border-teal-400 dark:border-teal-700 bg-white dark:bg-[#0f172a]' : 'border-slate-200 dark:border-[#334155] bg-white/60 dark:bg-[#0f172a]/50'} flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+                        <input type="checkbox" data-home-chk="${item.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-teal-600 rounded shrink-0">
+                        <span class="text-xs font-bold truncate">${escapeHTML(item.name)}</span>
                     </label>
-                    ${checked ? `<div class="flex items-center gap-1">
-                        <button type="button" data-home-delta="-${it.step}" data-id="${it.id}" class="w-6 h-6 rounded bg-slate-100 dark:bg-[#1e293b] font-black">-</button>
-                        <span class="w-12 text-center font-black">${qty}${it.unit}</span>
-                        <button type="button" data-home-delta="${it.step}" data-id="${it.id}" class="w-6 h-6 rounded bg-teal-600 text-white font-black">+</button>
-                    </div>` : '<span class="text-[10px] text-slate-400">Não tem</span>'}
+                    ${checked ? `
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-home-delta="-${item.step}" data-id="${item.id}" class="w-6 h-6 rounded bg-slate-100 dark:bg-[#1e293b] font-extrabold text-xs">-</button>
+                            <span class="w-12 text-center text-[11px] font-extrabold">${qty}${item.unit}</span>
+                            <button type="button" data-home-delta="${item.step}" data-id="${item.id}" class="w-6 h-6 rounded bg-teal-600 text-white font-extrabold text-xs">+</button>
+                        </div>
+                    ` : '<span class="text-[10px] text-slate-400">Não tem</span>'}
                 </div>`;
             }).join('');
         }
+
         on('client-home-stock-editor', 'change', e => {
             const chk = e.target.closest('[data-home-chk]');
             if (!chk) return;
-            const cat = CLIENT_HOME_CATALOG.find(x => x.id === chk.getAttribute('data-home-chk'));
+            const id = chk.getAttribute('data-home-chk');
+            const cat = CLIENT_HOME_CATALOG.find(x => x.id === id);
             if (!cat) return;
-            if (chk.checked) editingHomeStockMap[cat.id] = { id: cat.id, name: cat.name, unit: cat.unit, qty: cat.defaultQty };
-            else delete editingHomeStockMap[cat.id];
+            if (chk.checked) {
+                editingHomeStockMap[id] = { id: cat.id, name: cat.name, unit: cat.unit, qty: cat.defaultQty };
+            } else {
+                delete editingHomeStockMap[id];
+            }
             renderHomeStockEditor();
         });
+
         on('client-home-stock-editor', 'click', e => {
             const b = e.target.closest('[data-home-delta]');
             if (!b) return;
@@ -3669,7 +3673,19 @@
             };
             persistLocalState();
             updateSyncStatusUI();
+            syncAllClientPortals();
             showToast('Dados da empresa, Pix e Portal VIP salvos!');
+        });
+
+        async function syncAllClientPortals() {
+            for (const c of clients) {
+                await syncClientPortal(c);
+            }
+        }
+
+        window.addEventListener('online', () => {
+            updateSyncStatusUI();
+            syncAllClientPortals();
         });
         on('btn-save-gemini-key', 'click', () => {
             localStorage.setItem('pm_gemini_key', document.getElementById('cfg-gemini-key').value.trim());
