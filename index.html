@@ -886,6 +886,13 @@
                         <input type="number" min="1" max="31" id="client-due-day" placeholder="Venc. Dia" class="px-2.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center p-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] rounded-xl">
+                        <label for="client-schedule-date" id="client-schedule-date-label" class="font-bold text-slate-700 dark:text-slate-300">
+                            📅 Data de Início do Plano:
+                        </label>
+                        <input type="date" id="client-schedule-date" class="px-3 py-2 bg-white dark:bg-[#111827] border border-slate-300 dark:border-[#334155] rounded-xl font-bold text-xs">
+                    </div>
+
                     <div class="grid grid-cols-3 gap-2">
                         <input type="number" step="500" id="client-volume" placeholder="Litros (25000)" class="px-2.5 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
                         <select id="client-surface" class="px-2 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
@@ -1380,6 +1387,42 @@
         }
         function toISODate(d) {
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function parseLocalISODate(isoStr) {
+            if (!isoStr || typeof isoStr !== 'string') return null;
+            const parts = isoStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        function formatISODateBR(isoStr) {
+            const d = parseLocalISODate(isoStr);
+            return d ? d.toLocaleDateString('pt-BR') : '';
+        }
+        function getCurrentWeekBounds() {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffToMon = (today.getDay() + 6) % 7;
+            const monday = new Date(today);
+            monday.setDate(today.getDate() - diffToMon);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            sunday.setHours(23, 59, 59, 999);
+            return { monday, sunday, today };
+        }
+        function isAvulsaActiveThisWeek(c) {
+            if (c.activeInRoute === false || isClientCompleted(c)) return false;
+            if (!c.scheduledDate) return true;
+            const d = parseLocalISODate(c.scheduledDate);
+            if (!d) return true;
+            const { monday, sunday } = getCurrentWeekBounds();
+            return d >= monday && d <= sunday;
+        }
+        function isMensalStartedByDate(c, targetDate) {
+            if (!c.startDate) return true;
+            const start = parseLocalISODate(c.startDate);
+            if (!start) return true;
+            const cmp = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+            return cmp >= start;
         }
         function isClientMensal(c) { return (c.planType || 'mensal').toLowerCase() !== 'avulsa'; }
         function isClientProductsMode(c) { return (c.productMode || 'mattei') === 'cliente'; }
@@ -1942,6 +1985,40 @@
         let selectedPlanFilter = 'Todos';
         let activeDetailClientId = null;
 
+        function renderRouteList() {
+            const filtersEl = document.getElementById('day-filters');
+            const listEl = document.getElementById('clients-list');
+            const labelEl = document.getElementById('results-label');
+            if (!listEl) return;
+
+            const todayName = getTodayDayName();
+            const allItems = getAllRouteItems();
+
+            if (filtersEl) {
+                filtersEl.innerHTML = DAYS_LIST.map(d => {
+                    const isSel = selectedDay === d.id;
+                    const cnt = d.id === 'Todos' ? allItems.length : allItems.filter(i => i.day === d.id).length;
+                    return `<button type="button" data-day="${d.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap ${isSel ? 'bg-pool-600 text-white border-pool-600' : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-[#1e293b]'}">${d.label}${d.id === todayName ? ' •' : ''} (${cnt})</button>`;
+                }).join('');
+            }
+
+            const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            const filtered = allItems.filter(it => {
+                const mDay = selectedDay === 'Todos' || it.day === selectedDay;
+                const mPend = !onlyPending || !it.completed;
+                const mQ = !q || (it.client.name || '').toLowerCase().includes(q) || (it.client.address || '').toLowerCase().includes(q);
+                return mDay && mPend && mQ;
+            });
+
+            if (labelEl) {
+                labelEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'visita na rota' : 'visitas na rota'}`;
+            }
+
+            listEl.innerHTML = filtered.length === 0
+                ? '<div class="bg-white dark:bg-[#111827] p-6 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhuma visita encontrada neste filtro.</div>'
+                : filtered.map(renderRouteCardHTML).join('');
+        }
+
         function renderBaseClients() {
             const fBox = document.getElementById('plan-type-filters');
             fBox.innerHTML = [
@@ -2198,14 +2275,19 @@
         // ---------------------------------------------------------------------
         function getAllRouteItems() {
             const items = [];
+            const { sunday } = getCurrentWeekBounds();
             clients.forEach(c => {
-                if (isClientMensal(c) || c.activeInRoute !== false) {
-                    items.push({ kind: 'main', client: c, extra: null, day: c.day || 'Segunda', completed: isClientCompleted(c) });
-                }
                 if (isClientMensal(c)) {
+                    if (isMensalStartedByDate(c, sunday)) {
+                        items.push({ kind: 'main', client: c, extra: null, day: c.day || 'Segunda', scheduledDate: '', completed: isClientCompleted(c) });
+                    }
                     getClientExtraVisits(c).forEach(ex => {
-                        items.push({ kind: 'extra', client: c, extra: ex, day: ex.day || 'Segunda', completed: Boolean(ex.completed) });
+                        if (!ex.completed) {
+                            items.push({ kind: 'extra', client: c, extra: ex, day: ex.day || 'Segunda', scheduledDate: ex.scheduledDate || '', completed: Boolean(ex.completed) });
+                        }
                     });
+                } else if (isAvulsaActiveThisWeek(c)) {
+                    items.push({ kind: 'main', client: c, extra: null, day: c.day || 'Segunda', scheduledDate: c.scheduledDate || '', completed: isClientCompleted(c) });
                 }
             });
             return items;
@@ -2248,7 +2330,7 @@
 
             // Agenda do dia
             const selDay = document.getElementById('dash-agenda-day').value;
-            const dayItems = routeItems.filter(i => i.day === selDay);
+            const dayItems = routeItems.filter(i => i.day === selDay && !i.completed);
             const agendaListEl = document.getElementById('dash-agenda-list');
             agendaListEl.innerHTML = dayItems.length === 0
                 ? `<p class="text-xs text-slate-500 text-center py-3">Nenhuma piscina agendada para ${escapeHTML(selDay)}.</p>`
@@ -2355,6 +2437,8 @@
             const encAddr = encodeURIComponent(c.address || '');
             const isClientProd = isClientProductsMode(c);
             const lowItems = getClientLowHomeItems(c);
+            const isAvulsa = !isClientMensal(c);
+            const dateBadge = item.scheduledDate ? ` (${formatISODateBR(item.scheduledDate)})` : '';
 
             return `
             <article class="bg-white dark:bg-[#111827] rounded-2xl border ${item.completed ? 'border-emerald-300 dark:border-emerald-800' : 'border-slate-200 dark:border-[#1e293b]'} p-4 space-y-2.5 shadow-xs">
@@ -2362,7 +2446,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <h3 class="font-extrabold text-base">${escapeHTML(c.name)}</h3>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-pool-50 dark:bg-pool-950/70 text-pool-700 dark:text-pool-300 border border-pool-200 dark:border-pool-800">${escapeHTML(item.day)}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${isAvulsa ? 'bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800' : 'bg-pool-50 dark:bg-pool-950/70 text-pool-700 dark:text-pool-300 border border-pool-200 dark:border-pool-800'}">${isAvulsa ? 'Avulsa' : 'Mensal'} • ${escapeHTML(item.day)}${escapeHTML(dateBadge)}</span>
                             ${isClientProd ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${lowItems.length > 0 ? 'bg-amber-100 text-amber-900' : 'bg-teal-50 text-teal-800'}">🧴 Prod. Cliente</span>` : ''}
                         </div>
                         ${!helperMode ? `<p class="text-xs font-bold text-slate-500 mt-0.5">${formatBRL(c.price)} • ${escapeHTML(c.phone || '')}</p>` : ''}
@@ -2375,51 +2459,70 @@
                     </div>
                 </div>
 
-                ${lowItems.length > 0 ? `
-                    <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-900 dark:text-amber-200">
-                        <span>⚠️ Repor na casa: ${escapeHTML(lowItems.map(i => `${i.name} (${i.qty}${i.unit})`).join(', '))}</span>
-                        <button type="button" data-action="request-restock-client" data-id="${safeId}" class="px-2 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-extrabold shrink-0">📲 Pedir</button>
+                ${isClientProd && lowItems.length > 0 ? `
+                    <div class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-amber-900 dark:text-amber-200">⚠️ Repor na casa: ${escapeHTML(lowItems.map(i => `${i.name} (${i.qty}${i.unit})`).join(', '))}</span>
+                        <button type="button" data-action="request-restock-client" data-id="${safeId}" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-extrabold text-[11px] shrink-0">Pedir</button>
                     </div>
                 ` : ''}
 
-                <div class="p-2.5 bg-slate-50 dark:bg-[#1e293b]/80 rounded-xl border border-slate-200 dark:border-[#334155] space-y-2">
-                    <p class="text-xs font-bold">📍 ${escapeHTML(c.address || '')}</p>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] space-y-2">
+                    <p class="text-xs font-bold truncate">📍 ${escapeHTML(c.address || '')}</p>
                     <div class="grid grid-cols-2 gap-2 text-xs">
-                        <a href="https://waze.com/ul?q=${encAddr}&navigate=yes" target="_blank" rel="noopener" class="py-1.5 bg-sky-500 text-white rounded-xl font-bold text-center">Waze</a>
-                        <a href="https://www.google.com/maps/search/?api=1&query=${encAddr}" target="_blank" rel="noopener" class="py-1.5 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] text-pool-700 dark:text-pool-300 rounded-xl font-bold text-center">Maps</a>
+                        <a href="https://waze.com/ul?q=${encAddr}&navigate=yes" target="_blank" rel="noopener" class="py-1.5 bg-sky-500 text-white font-bold rounded-xl text-center">Waze</a>
+                        <a href="https://www.google.com/maps/search/?api=1&query=${encAddr}" target="_blank" rel="noopener" class="py-1.5 bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 border border-slate-300 dark:border-[#334155] font-bold rounded-xl text-center">Maps</a>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" data-action="toggle-complete" data-id="${safeId}" class="py-2.5 rounded-xl text-xs font-extrabold border ${item.completed ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border-emerald-300' : 'bg-white dark:bg-[#0f172a] border-slate-300 dark:border-[#334155]'}">
+                <div class="pt-1 flex gap-2 text-xs">
+                    <button type="button" data-action="toggle-complete" data-id="${safeId}" class="flex-1 py-2.5 rounded-xl font-extrabold border ${item.completed ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-white dark:bg-[#0f172a] border-slate-300 dark:border-[#334155]'}">
                         ${item.completed ? '✓ Concluído' : 'Concluir Limpeza'}
                     </button>
-                    <button type="button" data-action="open-whatsapp" data-id="${safeId}" class="py-2.5 bg-[#25D366] text-white rounded-xl text-xs font-extrabold">WhatsApp</button>
+                    <button type="button" data-action="open-whatsapp" data-id="${safeId}" class="px-4 py-2.5 bg-[#25D366] text-white font-extrabold rounded-xl">WhatsApp</button>
                 </div>
             </article>`;
         }
 
-        function renderRouteList() {
-            const items = getAllRouteItems();
-            const dayContainer = document.getElementById('day-filters');
-            dayContainer.innerHTML = DAYS_LIST.map(d => {
-                const isSel = selectedDay === d.id;
-                const count = d.id === 'Todos' ? items.length : items.filter(i => i.day === d.id).length;
-                return `<button type="button" data-day="${d.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap ${isSel ? 'bg-pool-600 text-white border-pool-600' : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-[#1e293b]'}">${d.label} (${count})</button>`;
-            }).join('');
+        function getEventsForCalendarDate(dateObj) {
+            const dayName = getDateDayName(dateObj);
+            if (dayName === 'Domingo') return [];
+            const iso = toISODate(dateObj);
+            const { monday, sunday } = getCurrentWeekBounds();
+            const isThisWeek = dateObj >= monday && dateObj <= sunday;
+            const events = [];
 
-            const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
-            const filtered = items.filter(it => {
-                const mDay = selectedDay === 'Todos' || it.day === selectedDay;
-                const mPend = !onlyPending || !it.completed;
-                const mQ = !q || (it.client.name || '').toLowerCase().includes(q) || (it.client.address || '').toLowerCase().includes(q);
-                return mDay && mPend && mQ;
+            clients.forEach(c => {
+                if (isClientMensal(c)) {
+                    if ((c.day || 'Segunda') === dayName && isMensalStartedByDate(c, dateObj)) {
+                        events.push({
+                            kind: 'main',
+                            client: c,
+                            extra: null,
+                            day: dayName,
+                            scheduledDate: iso,
+                            completed: isThisWeek ? isClientCompleted(c) : false
+                        });
+                    }
+                    getClientExtraVisits(c).forEach(ex => {
+                        if (ex.scheduledDate) {
+                            if (ex.scheduledDate === iso) {
+                                events.push({ kind: 'extra', client: c, extra: ex, day: dayName, scheduledDate: iso, completed: Boolean(ex.completed) });
+                            }
+                        } else if (isThisWeek && (ex.day || 'Segunda') === dayName) {
+                            events.push({ kind: 'extra', client: c, extra: ex, day: dayName, scheduledDate: iso, completed: Boolean(ex.completed) });
+                        }
+                    });
+                } else {
+                    if (c.scheduledDate) {
+                        if (c.scheduledDate === iso) {
+                            events.push({ kind: 'main', client: c, extra: null, day: dayName, scheduledDate: iso, completed: isClientCompleted(c) });
+                        }
+                    } else if (isThisWeek && c.activeInRoute !== false && (c.day || 'Segunda') === dayName) {
+                        events.push({ kind: 'main', client: c, extra: null, day: dayName, scheduledDate: iso, completed: isClientCompleted(c) });
+                    }
+                }
             });
-
-            document.getElementById('results-label').textContent = `${filtered.length} visitas na rota`;
-            document.getElementById('clients-list').innerHTML = filtered.length === 0
-                ? '<div class="bg-white dark:bg-[#111827] p-8 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhuma visita neste filtro.</div>'
-                : filtered.map(renderRouteCardHTML).join('');
+            return events;
         }
 
         function renderCalendarView() {
@@ -2427,22 +2530,29 @@
             const titleEl = document.getElementById('cal-period-title');
             if (rotaViewMode === 'dia') {
                 titleEl.textContent = calCursorDate.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-                const dayName = getDateDayName(calCursorDate);
-                const evs = getAllRouteItems().filter(i => i.day === dayName);
+                const evs = getEventsForCalendarDate(calCursorDate);
                 container.innerHTML = evs.length === 0
                     ? '<div class="bg-white dark:bg-[#111827] p-6 rounded-2xl text-center text-xs text-slate-500">Nenhuma visita neste dia.</div>'
                     : `<div class="space-y-3">${evs.map(renderRouteCardHTML).join('')}</div>`;
                 return;
             }
             if (rotaViewMode === 'semana') {
-                titleEl.textContent = 'Semana (Segunda a Sábado)';
-                container.innerHTML = `<div class="space-y-2">${['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'].map(d => {
-                    const evs = getAllRouteItems().filter(i => i.day === d);
-                    return `<div class="bg-white dark:bg-[#111827] p-3 rounded-2xl border border-slate-200 dark:border-[#1e293b]">
-                        <div class="flex justify-between text-xs font-extrabold mb-1.5"><span class="text-pool-600">${d}</span><span>${evs.length} visitas</span></div>
-                        <div class="flex flex-wrap gap-1">${evs.length ? evs.map(e => `<span class="px-2 py-0.5 rounded bg-pool-50 dark:bg-pool-950 text-pool-800 dark:text-pool-200 text-[11px] font-bold">${escapeHTML(e.client.name)}</span>`).join('') : '<span class="text-[11px] text-slate-400">Livre</span>'}</div>
-                    </div>`;
-                }).join('')}</div>`;
+                const startOfWeek = new Date(calCursorDate);
+                const diffToMon = (startOfWeek.getDay() + 6) % 7;
+                startOfWeek.setDate(startOfWeek.getDate() - diffToMon);
+                titleEl.textContent = `Semana de ${startOfWeek.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+                const rows = [];
+                for (let i = 0; i < 6; i++) {
+                    const dt = new Date(startOfWeek);
+                    dt.setDate(startOfWeek.getDate() + i);
+                    const d = getDateDayName(dt);
+                    const evs = getEventsForCalendarDate(dt);
+                    rows.push(`<div class="bg-white dark:bg-[#111827] p-3 rounded-2xl border border-slate-200 dark:border-[#1e293b]">
+                        <div class="flex justify-between text-xs font-extrabold mb-1.5"><span class="text-pool-600">${d} (${dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })})</span><span>${evs.length} visitas</span></div>
+                        <div class="flex flex-wrap gap-1">${evs.length ? evs.map(e => `<span class="px-2 py-0.5 rounded ${isClientMensal(e.client) ? 'bg-pool-50 dark:bg-pool-950 text-pool-800 dark:text-pool-200' : 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200'} text-[11px] font-bold">${escapeHTML(e.client.name)}</span>`).join('') : '<span class="text-[11px] text-slate-400">Livre</span>'}</div>
+                    </div>`);
+                }
+                container.innerHTML = `<div class="space-y-2">${rows.join('')}</div>`;
                 return;
             }
             const y = calCursorDate.getFullYear(), m = calCursorDate.getMonth();
@@ -2453,8 +2563,7 @@
             for (let b = 0; b < firstOffset; b++) cells += '<div class="h-12"></div>';
             for (let d = 1; d <= daysInMonth; d++) {
                 const dt = new Date(y, m, d);
-                const dName = getDateDayName(dt);
-                const cnt = dName === 'Domingo' ? 0 : getAllRouteItems().filter(i => i.day === dName).length;
+                const cnt = getEventsForCalendarDate(dt).length;
                 cells += `<button type="button" data-cal-day="${toISODate(dt)}" class="h-12 rounded-xl border border-slate-100 dark:border-[#1e293b] flex flex-col items-center justify-center">
                     <span class="text-xs font-extrabold">${d}</span>
                     ${cnt > 0 ? `<span class="text-[9px] font-black text-pool-600">${cnt}v</span>` : ''}
@@ -2858,10 +2967,11 @@
                 return mS && mQ;
             });
 
-            const listEl = document.getElementById('fin-clients-list');
-            if (!listEl) return;
-            listEl.innerHTML = filtered.length === 0
-                ? '<div class="bg-white dark:bg-[#111827] p-8 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum lançamento encontrado.</div>'
+            const finListEl = document.getElementById('fin-clients-list');
+            if (!finListEl) return;
+
+            finListEl.innerHTML = filtered.length === 0
+                ? '<div class="bg-white dark:bg-[#111827] p-6 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum lançamento encontrado neste filtro.</div>'
                 : filtered.map(ent => {
                     const safeId = escapeHTML(ent.clientId);
                     const prior = isCurrent ? getPriorDebtByClient(ent.clientId) : { owed: 0, months: [] };
@@ -2870,13 +2980,13 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <h3 class="font-extrabold text-sm sm:text-base">${escapeHTML(ent.clientName)}</h3>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300">${escapeHTML(ent.label)}</span>
+                                    <h3 class="font-extrabold text-sm sm:text-base truncate">${escapeHTML(ent.clientName)}</h3>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-[#1e293b] text-slate-600 dark:text-slate-300">${escapeHTML(ent.label)}</span>
                                 </div>
-                                ${prior.owed > 0 ? `<p class="mt-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-[11px] font-bold text-rose-700 dark:text-rose-300">⚠️ Pendência anterior: ${formatBRL(prior.owed)} (${escapeHTML(prior.months.join(', '))})</p>` : ''}
+                                ${prior.owed > 0 ? `<p class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1">⚠️ Pendência anterior: ${formatBRL(prior.owed)} (${escapeHTML(prior.months.join(', '))})</p>` : ''}
                             </div>
                             <div class="text-right shrink-0">
-                                <p class="text-base font-black ${ent.paid ? 'text-emerald-600' : 'text-amber-600'}">${formatBRL(ent.value)}</p>
+                                <p class="text-base font-black ${ent.paid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${formatBRL(ent.value)}</p>
                                 <span class="text-[10px] font-extrabold uppercase ${ent.paid ? 'text-emerald-600' : 'text-amber-600'}">${ent.paid ? 'Pago' : 'Pendente'}</span>
                             </div>
                         </div>
@@ -3131,11 +3241,11 @@
             card.innerHTML = `
                 <div class="bg-[#0c4a6e] text-white p-4 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <div class="font-black text-sm truncate">${escapeHTML(companyProfile.companyName)}</div>
-                        <div class="text-[10px] text-pool-100 truncate">Tel: ${escapeHTML(companyProfile.phone)} • Doc: ${escapeHTML(companyProfile.document)}</div>
-                    </div>
-                    <button type="button" data-close-modal="pix-invoice-modal" onclick="window.closeModal('pix-invoice-modal')" class="w-9 h-9 rounded-full bg-white/15 text-white font-black">✕</button>
-                </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-extrabold uppercase">${isM ? 'Plano Mensal' : 'Visita Avulsa'}</span>
+                            <span class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold">📅 ${escapeHTML(client.day || 'Segunda')}${isM ? (client.startDate ? ` • Início ${formatISODateBR(client.startDate)}` : '') : (client.scheduledDate ? ` • ${formatISODateBR(client.scheduledDate)}` : '')}</span>
+                        </div>
+                        <h3 class="font-black text-base sm:text-lg mt-1 truncate">${escapeHTML(client.name)}</h3>
                 <div class="p-5 text-center space-y-3">
                     <span class="inline-block text-[11px] font-black uppercase px-3 py-1 rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                         ${isPaid ? '✓ PAGAMENTO CONFIRMADO' : '⏳ AGUARDANDO PAGAMENTO'}
@@ -3565,6 +3675,14 @@
         function selectPlanType(type) {
             const norm = type === 'avulsa' ? 'avulsa' : 'mensal';
             document.getElementById('client-plan-type').value = norm;
+            const dateLabel = document.getElementById('client-schedule-date-label');
+            const dueInp = document.getElementById('client-due-day');
+            if (dateLabel) {
+                dateLabel.textContent = norm === 'avulsa' ? '📅 Data da Visita Avulsa *:' : '📅 Data de Início do Plano:';
+            }
+            if (dueInp) {
+                dueInp.classList.toggle('hidden', norm === 'avulsa');
+            }
             document.getElementById('btn-plan-mensal').className = norm === 'mensal' ? 'p-2.5 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/50 text-left font-extrabold' : 'p-2.5 rounded-xl border-2 border-slate-200 dark:border-[#334155] text-left font-bold';
             document.getElementById('btn-plan-avulsa').className = norm === 'avulsa' ? 'p-2.5 rounded-xl border-2 border-purple-600 bg-purple-50 dark:bg-purple-950/50 text-left font-extrabold' : 'p-2.5 rounded-xl border-2 border-slate-200 dark:border-[#334155] text-left font-bold';
         }
@@ -3597,6 +3715,7 @@
                 document.getElementById('client-day').value = c.day || 'Segunda';
                 document.getElementById('client-price').value = c.price || '';
                 document.getElementById('client-due-day').value = c.dueDay || '';
+                document.getElementById('client-schedule-date').value = isClientMensal(c) ? (c.startDate || '') : (c.scheduledDate || '');
                 document.getElementById('client-volume').value = c.volume || '';
                 document.getElementById('client-surface').value = c.surface || 'Azulejo / Pastilha';
                 document.getElementById('client-system').value = c.system || 'Cloro Convencional';
@@ -3609,12 +3728,25 @@
             } else {
                 document.getElementById('modal-title').textContent = 'Novo Cliente';
                 document.getElementById('client-id').value = '';
+                const todayIso = toISODate(new Date());
+                document.getElementById('client-schedule-date').value = todayIso;
+                const todayDay = getTodayDayName();
+                if (todayDay !== 'Domingo') document.getElementById('client-day').value = todayDay;
                 selectPlanType('mensal');
                 selectProductMode('mattei');
                 delBtn.classList.add('hidden');
             }
             openModal('client-modal');
         }
+
+        on('client-schedule-date', 'change', e => {
+            const d = parseLocalISODate(e.target.value);
+            if (!d) return;
+            const dName = getDateDayName(d);
+            if (dName !== 'Domingo') {
+                document.getElementById('client-day').value = dName;
+            }
+        });
 
         on('btn-new-client-top', 'click', () => openClientModal());
         on('client-phone', 'input', e => {
@@ -3629,6 +3761,11 @@
             const planType = document.getElementById('client-plan-type').value;
             const productMode = document.getElementById('client-product-mode').value;
             const paid = document.getElementById('client-paid').checked;
+            const chosenDate = document.getElementById('client-schedule-date').value || toISODate(new Date());
+            const parsedChosen = parseLocalISODate(chosenDate);
+            const resolvedDay = (planType === 'avulsa' && parsedChosen && getDateDayName(parsedChosen) !== 'Domingo')
+                ? getDateDayName(parsedChosen)
+                : document.getElementById('client-day').value;
             const existingClient = id ? clients.find(x => x.id === id) : null;
             const currentCycleKey = `${id || 'new'}_${new Date().getFullYear()}_${new Date().getMonth() + 1}`;
             const data = {
@@ -3639,9 +3776,11 @@
                 phone: document.getElementById('client-phone').value.trim(),
                 address: document.getElementById('client-address').value.trim(),
                 cpf: document.getElementById('client-cpf').value.trim(),
-                day: document.getElementById('client-day').value,
+                day: resolvedDay,
+                startDate: planType === 'mensal' ? chosenDate : '',
+                scheduledDate: planType === 'avulsa' ? chosenDate : '',
                 price: parseFloat(document.getElementById('client-price').value) || 0,
-                dueDay: document.getElementById('client-due-day').value.trim() || '10',
+                dueDay: planType === 'mensal' ? (document.getElementById('client-due-day').value.trim() || '10') : '',
                 volume: parseFloat(document.getElementById('client-volume').value) || 25000,
                 surface: document.getElementById('client-surface').value,
                 system: document.getElementById('client-system').value,
@@ -3653,7 +3792,9 @@
             closeModal('client-modal');
             if (id) {
                 const wasPaid = existingClient ? isClientPaid(existingClient) : false;
-                await updateClientRecord(id, data);
+                const prevCompleted = existingClient ? isClientCompleted(existingClient) : false;
+                const keepCompleted = planType === 'avulsa' && existingClient?.scheduledDate !== chosenDate ? false : prevCompleted;
+                await updateClientRecord(id, { ...data, completed: keepCompleted, cleanedThisWeek: keepCompleted });
                 const updatedObj = clients.find(x => x.id === id) || { ...existingClient, ...data, id };
                 if (paid && !wasPaid) {
                     await markClientPaidWithAutoReceipt(updatedObj, { method: 'Pix', cycleKey: currentCycleKey });
@@ -3889,7 +4030,12 @@
                 }
             } else if (act === 'toggle-complete') {
                 const next = !isClientCompleted(c);
-                const updates = { completed: next, cleanedThisWeek: next };
+                const isAvulsa = !isClientMensal(c);
+                const updates = {
+                    completed: next,
+                    cleanedThisWeek: next,
+                    activeInRoute: isAvulsa ? !next : true
+                };
                 if (next) {
                     const nowDate = new Date().toLocaleDateString('pt-BR');
                     const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
