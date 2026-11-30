@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta id="meta-theme-color" name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Portal da Piscina em Tempo Real - Laudos Técnicos, Parâmetros, Fotos e Fatura Pix - Piscinas Mattei">
+    <title>Portal da Piscina • Piscinas Mattei</title>
+
+    <!-- Pré-render de tema para evitar flash claro/escuro -->
+    <script>
+        (function() {
+            try {
+                var savedTheme = localStorage.getItem('pm_client_theme') || 'auto';
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var isDark = savedTheme === 'dark' || (savedTheme === 'auto' && prefersDark);
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    var meta = document.getElementById('meta-theme-color');
+                    if (meta) meta.setAttribute('content', '#090d16');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Manifest Dinâmico PWA -->
+    <link id="manifest-link" rel="manifest" href="">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pool: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        button, a { -webkit-tap-highlight-color: transparent; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #printable-contract, #printable-contract * { visibility: visible !important; }
+            #printable-contract {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                padding: 20px !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-pool-200 selection:text-pool-900 transition-colors duration-200 pb-28">
+
+    <!-- ===================================================================== -->
+    <!-- CABEÇALHO SUPERIOR DA ÁREA DO CLIENTE                                 -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-[#0369a1] to-[#0284c7] dark:from-[#090d16] dark:to-[#111827] text-white shadow-md border-b border-transparent dark:border-[#1e293b]">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/15 dark:bg-pool-500/20 backdrop-blur-sm flex items-center justify-center border border-white/20 dark:border-pool-500/30 shrink-0">
+                    <svg class="w-6 h-6 text-white dark:text-pool-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+                        <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+                        <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 id="portal-company-name" class="font-extrabold text-sm sm:text-base tracking-tight truncate">Piscinas Mattei</h1>
+                        <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tracking-wide shrink-0">Portal VIP</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span id="live-status-label" class="text-[10px] font-semibold text-pool-100 truncate">Conectando em tempo real...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-toggle-demo" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow-xs transition">
+                    Ver Demo
+                </button>
+                <button id="btn-theme-toggle" type="button" title="Alternar Tema Claro/Escuro" class="w-9 h-9 rounded-xl bg-white/15 dark:bg-[#1e293b] hover:bg-white/25 border border-white/15 dark:border-[#334155] flex items-center justify-center transition">
+                    <svg class="w-4 h-4 hidden dark:block text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    <svg class="w-4 h-4 block dark:hidden text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ESTADO DE CARREGAMENTO / ERRO DE TOKEN                                -->
+    <!-- ===================================================================== -->
+    <div id="portal-loader" class="max-w-2xl mx-auto px-4 pt-12 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-pool-600/15 text-pool-600 dark:text-pool-400 flex items-center justify-center mx-auto animate-pulse">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+        </div>
+        <p class="text-sm font-bold text-slate-700 dark:text-slate-300">Carregando prontuário digital da sua piscina...</p>
+    </div>
+
+    <div id="portal-empty-token" class="hidden max-w-md mx-auto px-4 pt-10">
+        <div class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-6 text-center shadow-lg space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-pool-100 dark:bg-pool-950 text-pool-700 dark:text-pool-300 flex items-center justify-center mx-auto text-2xl">🏊‍♂️</div>
+            <div>
+                <h2 class="text-lg font-extrabold">Portal da Piscina</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    Este link precisa de um código de acesso exclusivo enviado pelo seu piscineiro via WhatsApp.
+                </p>
+            </div>
+            <button type="button" id="btn-load-demo-now" class="w-full py-3 bg-pool-600 hover:bg-pool-700 text-white font-extrabold text-xs rounded-xl shadow transition">
+                ✨ Visualizar Demonstração Completa
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CONTEÚDO PRINCIPAL DO PORTAL DO CLIENTE                               -->
+    <!-- ===================================================================== -->
+    <main id="portal-main" class="hidden max-w-2xl mx-auto px-4 pt-4 space-y-4 animate-fade-in">
+
+        <!-- 1. IDENTIDADE DO CLIENTE & ESPECIFICAÇÕES DA PISCINA -->
+        <section class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-pool-600 dark:text-pool-400">Prontuário Digital Exclusivo</span>
+                    <h2 id="client-name" class="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-0.5">Cliente</h2>
+                    <p id="client-address" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Endereço</p>
+                </div>
+                <span id="last-visit-badge" class="px-2.5 py-1 rounded-xl bg-pool-50 dark:bg-pool-950/70 text-pool-800 dark:text-pool-300 border border-pool-200 dark:border-pool-800 text-[11px] font-extrabold shrink-0">
+                    Última visita: --
+                </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-[#1e293b] text-center">
+                <div class="bg-slate-50 dark:bg-[#1e293b]/70 rounded-xl p-2">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Volume</span>
+                    <strong id="pool-volume" class="text-xs sm:text-sm font-extrabold">25.000 L</strong>
+                </div>
+                <div class="bg-slate-50 dark:bg-[#1e293b]/70 rounded-xl p-2">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Revestimento</span>
+                    <strong id="pool-surface" class="text-xs sm:text-sm font-extrabold">Azulejo</strong>
+                </div>
+                <div class="bg-slate-50 dark:bg-[#1e293b]/70 rounded-xl p-2">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Sistema</span>
+                    <strong id="pool-system" class="text-xs sm:text-sm font-extrabold">Cloro</strong>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-[#1e293b]">
+                <button type="button" id="btn-top-view-contract" class="py-2 px-2 bg-pool-600 hover:bg-pool-700 text-white font-extrabold text-[11px] rounded-xl flex items-center justify-center gap-1 shadow-xs transition">
+                    <span>📄 Contrato</span>
+                </button>
+                <button type="button" id="btn-top-request-extra" class="py-2 px-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-extrabold text-[11px] rounded-xl flex items-center justify-center gap-1 transition">
+                    <span>🎉 Visita Extra</span>
+                </button>
+                <button type="button" id="btn-top-contact-tech" class="py-2 px-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-extrabold text-[11px] rounded-xl flex items-center justify-center gap-1 transition">
+                    <span>💬 Técnico</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. SEMÁFORO DE LIBERAÇÃO PARA BANHO + TIMER RECOMENDADO -->
+        <section id="bathing-status-card" class="rounded-2xl p-4 shadow-md border space-y-3 transition">
+            <div class="flex items-start gap-3">
+                <div id="bathing-icon-box" class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 shadow-xs">🟢</div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span id="bathing-tag" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">Status para Banho</span>
+                        <span id="bathing-updated-at" class="text-[10px] font-semibold opacity-80">Atualizado hoje</span>
+                    </div>
+                    <h3 id="bathing-title" class="text-base font-black mt-1">Piscina Liberada para Uso</h3>
+                    <p id="bathing-desc" class="text-xs mt-0.5 leading-relaxed opacity-95">Parâmetros equilibrados, água cristalina e sanitização ativa.</p>
+                </div>
+            </div>
+
+            <!-- Recomendação de Filtração Diária -->
+            <div class="bg-black/5 dark:bg-white/5 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                <span class="font-bold flex items-center gap-1.5">⏱️ Filtração / Timer Diário Recomendado:</span>
+                <strong id="pump-hours-label" class="font-black">6 horas/dia (Verão)</strong>
+            </div>
+        </section>
+
+        <!-- 3. PARÂMETROS QUÍMICOS ATUAIS + GRÁFICO DE EVOLUÇÃO -->
+        <section class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3.5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold">📊 Parâmetros da Água</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Medição técnica da última visita</p>
+                </div>
+                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    Análise Química
+                </span>
+            </div>
+
+            <div id="params-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+
+            <!-- Gráfico Histórico pH & Cloro -->
+            <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-extrabold text-slate-700 dark:text-slate-300">Evolução das Últimas Visitas</span>
+                    <div class="flex items-center gap-3 text-[10px] font-bold">
+                        <span class="flex items-center gap-1 text-pool-600 dark:text-pool-400"><span class="w-2.5 h-2.5 rounded-full bg-pool-500"></span>pH</span>
+                        <span class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Cloro (ppm)</span>
+                    </div>
+                </div>
+                <div id="history-chart-box" class="bg-slate-50 dark:bg-[#0f172a] rounded-xl p-2.5 border border-slate-200 dark:border-[#334155]"></div>
+            </div>
+        </section>
+
+        <!-- 4. ALERTA DE PRODUTOS NA CASA (QUANDO SÓ MÃO DE OBRA) -->
+        <section id="home-stock-section" class="hidden bg-white dark:bg-[#111827] rounded-2xl border border-amber-300 dark:border-amber-800/70 p-4 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase">Plano Só Mão de Obra</span>
+                    <h3 class="text-sm sm:text-base font-extrabold mt-1">🧴 Estoque de Produtos na Sua Casa</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Conferido pelo técnico na última visita</p>
+                </div>
+            </div>
+            <div id="home-stock-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <button type="button" id="btn-notify-bought" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl transition">
+                📲 Avisar Técnico que Já Comprei / Tirar Dúvida
+            </button>
+        </section>
+
+        <!-- 5. FOTOS ANTES & DEPOIS + LAUDOS TÉCNICOS REALIZADOS -->
+        <section class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3.5">
+            <div>
+                <h3 class="text-sm sm:text-base font-extrabold">📸 Fotos Antes & Depois e Laudos</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Toque nas fotos para ampliar em tela cheia</p>
+            </div>
+            <div id="visits-timeline" class="space-y-4"></div>
+        </section>
+
+        <!-- 6. FINANCEIRO, FATURA PIX EM TEMPO REAL & RECIBOS QUITADOS -->
+        <section class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold">💳 Mensalidade, Pix & Contrato</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Pague via Pix, consulte seu contrato ou baixe recibos</p>
+                </div>
+                <span id="billing-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 shrink-0">Em dia</span>
+            </div>
+
+            <!-- Botão Destacado para Visualizar Contrato -->
+            <button type="button" id="btn-open-contract-modal" class="w-full py-2.5 px-3.5 rounded-xl bg-pool-50 dark:bg-pool-950/60 hover:bg-pool-100 dark:hover:bg-pool-950 text-pool-800 dark:text-pool-200 border border-pool-200 dark:border-pool-800 font-extrabold text-xs flex items-center justify-between transition">
+                <span class="flex items-center gap-2">📄 Visualizar Contrato de Prestação de Serviços</span>
+                <span id="contract-badge-pill" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-white dark:bg-[#0f172a] text-pool-700 dark:text-pool-300 border border-pool-200 dark:border-pool-800">Abrir →</span>
+            </button>
+
+            <!-- Bloco Fatura Atual (Pendente ou Paga) -->
+            <div id="current-billing-box"></div>
+
+            <!-- Histórico de Recibos Pagos -->
+            <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] space-y-2">
+                <p class="text-xs font-extrabold text-slate-700 dark:text-slate-300">🧾 Recibos Emitidos (Toque para baixar PNG)</p>
+                <div id="receipts-list" class="space-y-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA INFERIOR FIXA DE ATENDIMENTO RÁPIDO                             -->
+    <!-- ===================================================================== -->
+    <div id="portal-bottom-bar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1e293b] px-4 py-2.5 shadow-2xl pb-safe">
+        <div class="max-w-2xl mx-auto grid grid-cols-2 gap-2">
+            <button type="button" id="btn-request-extra-visit" class="py-3 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow transition">
+                <span>🎉 Solicitar Visita Extra</span>
+            </button>
+            <button type="button" id="btn-contact-tech" class="py-3 px-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow transition">
+                <span>💬 Falar com Técnico</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL LIGHTBOX PARA AMPLIAR FOTOS ANTES & DEPOIS                      -->
+    <!-- ===================================================================== -->
+    <div id="photo-lightbox" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-xs flex flex-col items-center justify-center p-4">
+        <button type="button" id="btn-close-lightbox" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white font-black text-lg flex items-center justify-center">✕</button>
+        <img id="lightbox-img" src="" alt="Foto ampliada" class="max-w-full max-h-[80vh] rounded-2xl shadow-2xl object-contain">
+        <p id="lightbox-caption" class="text-xs font-bold text-white/90 mt-3 text-center"></p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL VISUALIZADOR & ASSINATURA DIGITAL DO CONTRATO                   -->
+    <!-- ===================================================================== -->
+    <div id="client-contract-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-4">
+        <div class="min-h-full flex items-center justify-center">
+            <div id="client-contract-card" class="bg-white text-slate-900 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl my-4"></div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl">
+        Copiado!
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT PRINCIPAL EM TEMPO REAL (FIREBASE FIRESTORE + MODO DEMO)       -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+        // 1. Tema Claro / Escuro
+        function applyTheme(mode) {
+            const m = mode || localStorage.getItem('pm_client_theme') || 'auto';
+            localStorage.setItem('pm_client_theme', m);
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = m === 'dark' || (m === 'auto' && prefersDark);
+            document.documentElement.classList.toggle('dark', isDark);
+            const meta = document.getElementById('meta-theme-color');
+            if (meta) meta.setAttribute('content', isDark ? '#090d16' : '#0284c7');
+        }
+        applyTheme();
+        document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            applyTheme(isDark ? 'light' : 'dark');
+        });
+
+        // 2. PWA Manifest
+        (function initPWA() {
+            try {
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0284c7"/><path d="M96 340c40-25 80-25 120 0s80 25 120 0 80-25 120 0v48c-40-25-80-25-120 0s-80 25-120 0-80-25-120 0v-48z" fill="#fff"/></svg>`;
+                const manifest = {
+                    name: "Portal da Piscina - Piscinas Mattei",
+                    short_name: "Minha Piscina",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#090d16",
+                    theme_color: "#0284c7",
+                    icons: [{ src: 'data:image/svg+xml;base64,' + btoa(svg), sizes: "512x512", type: "image/svg+xml" }]
+                };
+                document.getElementById('manifest-link')?.setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' })));
+            } catch (e) {}
+        })();
+
+        // 3. Utilitários BRL, EMV Pix & SVG QR
+        const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+        const formatBRL = v => brlFormatter.format(Number(v) || 0);
+        const escapeHTML = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        function crc16CCITT(str) {
+            let crc = 0xffff;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= str.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function formatEMV(id, val) {
+            return `${id}${String(val.length).padStart(2, '0')}${val}`;
+        }
+
+        function generatePixPayload({ pixKey, merchantName, merchantCity, amount, txid = 'PMATTEI' }) {
+            const key = (pixKey || 'pix@piscinasmattei.com.br').trim();
+            const name = (merchantName || 'PISCINAS MATTEI').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').toUpperCase().slice(0, 25) || 'PISCINAS MATTEI';
+            const city = (merchantCity || 'JOINVILLE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').toUpperCase().slice(0, 15) || 'JOINVILLE';
+            const cleanTx = (txid || 'PMATTEI').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'PMATTEI';
+            const amt = Number(amount || 0).toFixed(2);
+            const mai = formatEMV('26', formatEMV('00', 'br.gov.bcb.pix') + formatEMV('01', key));
+            const raw = formatEMV('00', '01') + mai + formatEMV('52', '0000') + formatEMV('53', '986') + (Number(amount) > 0 ? formatEMV('54', amt) : '') + formatEMV('58', 'BR') + formatEMV('59', name) + formatEMV('60', city) + formatEMV('62', formatEMV('05', cleanTx)) + '6304';
+            return raw + crc16CCITT(raw);
+        }
+
+        function buildPixQrSvg(payload, size = 148) {
+            const modules = 25;
+            const arr = Array.from({ length: modules }, () => Array(modules).fill(false));
+            const finder = (r0, c0) => {
+                for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) arr[r0 + r][c0 + c] = (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+            };
+            finder(0, 0); finder(0, modules - 7); finder(modules - 7, 0);
+            let hash = 2166136261;
+            for (let i = 0; i < payload.length; i++) { hash ^= payload.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+            for (let r = 0; r < modules; r++) {
+                for (let c = 0; c < modules; c++) {
+                    if ((r < 8 && c < 8) || (r < 8 && c >= modules - 8) || (r >= modules - 8 && c < 8)) continue;
+                    arr[r][c] = (((hash >>> ((r + c) % 24)) ^ payload.charCodeAt((r * modules + c) % payload.length) ^ (r * 7 + c * 13)) & 1) === 1;
+                }
+            }
+            const cell = size / modules;
+            let rects = '';
+            for (let r = 0; r < modules; r++) for (let c = 0; c < modules; c++) if (arr[r][c]) rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0c4a6e"/>`;
+            return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="block mx-auto"><rect width="${size}" height="${size}" fill="#ffffff"/>${rects}</svg>`;
+        }
+
+        function generateReceiptPNG({ company, receiptNum, clientName, amount, reference, method, dateStr }) {
+            return new Promise(resolve => {
+                try {
+                    const scale = 2, W = 440, H = 560;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = W * scale; canvas.height = H * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.scale(scale, scale);
+                    const rr = (x, y, w, h, r) => {
+                        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+                    };
+                    ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
+                    ctx.save(); rr(14, 14, W - 28, H - 28, 22); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.clip();
+                    ctx.fillStyle = '#065f46'; ctx.fillRect(14, 14, W - 28, 72);
+                    ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'left';
+                    ctx.fillText((company.companyName || 'Piscinas Mattei').toUpperCase(), 32, 46);
+                    ctx.fillStyle = '#a7f3d0'; ctx.font = '11px system-ui, sans-serif';
+                    ctx.fillText(`CNPJ/CPF: ${company.document} • Tel: ${company.phone}`, 32, 66);
+                    ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '900 12px monospace';
+                    ctx.fillText(receiptNum, W - 32, 46); ctx.font = '11px system-ui, sans-serif'; ctx.fillText(dateStr, W - 32, 66);
+
+                    rr(W / 2 - 86, 106, 172, 26, 13); ctx.fillStyle = '#d1fae5'; ctx.fill();
+                    ctx.textAlign = 'center'; ctx.fillStyle = '#065f46'; ctx.font = '900 11px system-ui, sans-serif';
+                    ctx.fillText('✓ PAGO / QUITADO', W / 2, 123);
+
+                    ctx.fillStyle = '#64748b'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('VALOR RECEBIDO', W / 2, 154);
+                    ctx.fillStyle = '#0f172a'; ctx.font = '900 32px system-ui, sans-serif'; ctx.fillText(formatBRL(amount), W / 2, 188);
+
+                    rr(32, 208, W - 64, 160, 14); ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.strokeStyle = '#e2e8f0'; ctx.stroke();
+                    ctx.textAlign = 'left'; ctx.fillStyle = '#1e293b'; ctx.font = '12px system-ui, sans-serif';
+                    ctx.fillText(`Recebemos de: ${clientName}`, 46, 238);
+                    ctx.fillText(`Referência: ${reference}`, 46, 264);
+                    ctx.fillText(`Forma de Pagamento: ${method}`, 46, 290);
+                    ctx.fillStyle = '#065f46'; ctx.font = 'bold 11px system-ui, sans-serif';
+                    ctx.fillText('Quitação plena, geral e irrevogável.', 46, 344);
+
+                    ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(W / 2 - 100, 456); ctx.lineTo(W / 2 + 100, 456); ctx.stroke();
+                    ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.font = '900 12px system-ui, sans-serif';
+                    ctx.fillText(company.companyName || 'Piscinas Mattei', W / 2, 474);
+                    ctx.restore();
+                    canvas.toBlob(b => resolve(b), 'image/png');
+                } catch (e) { resolve(null); }
+            });
+        }
+
+        // 4. Dados de Demonstração Realistas (Joinville / SC)
+        const DEMO_PORTAL_DATA = {
+            company: {
+                companyName: 'Piscinas Mattei',
+                phone: '(47) 99655-2666',
+                whatsapp: '5547996552666',
+                document: '58.318.451/0001-72',
+                city: 'Joinville',
+                pixKey: 'pix@piscinasmattei.com.br'
+            },
+            client: {
+                name: 'Carlos Eduardo Silveira',
+                address: 'Rua das Palmeiras, 420 • América, Joinville - SC',
+                phone: '(47) 99876-5432',
+                cpf: '045.812.909-10',
+                planType: 'mensal',
+                volume: 32000,
+                surface: 'Azulejo / Pastilha',
+                system: 'Cloro Convencional',
+                visitDay: 'Quarta-feira',
+                dueDay: 10,
+                price: 260.00,
+                productMode: 'cliente',
+                contractDate: '01/10/2026',
+                contractNotes: 'Acesso pelo portão lateral mediante interfone. Manter produtos na casa de máquinas.',
+                contractSigned: false,
+                contractSignedAt: '',
+                contractSignatureDataUrl: ''
+            },
+            bathingStatus: {
+                code: 'liberada', // 'liberada' | 'aguardar' | 'tratamento'
+                title: 'Piscina Liberada para Uso',
+                description: 'Água cristalina, pH 7.4 e Cloro Livre em 2.0 ppm. Pode aproveitar com segurança!',
+                updatedAt: 'Hoje às 10:15',
+                pumpHours: '6 horas/dia (Verão)'
+            },
+            latestParams: {
+                ph: 7.4,
+                cloro: 2.0,
+                alcalinidade: 100,
+                cianurico: 40,
+                temperatura: 28
+            },
+            historyChart: [
+                { date: '04/11', ph: 7.2, cl: 1.5 },
+                { date: '11/11', ph: 7.6, cl: 1.0 },
+                { date: '18/11', ph: 7.4, cl: 2.5 },
+                { date: '25/11', ph: 7.4, cl: 2.0 }
+            ],
+            homeStock: [
+                { name: 'Cloro Granulado 65%', qty: 0.5, unit: 'kg', low: true },
+                { name: 'Barrilha Leve (pH+)', qty: 1.5, unit: 'kg', low: false },
+                { name: 'Algicida Manutenção', qty: 0.2, unit: 'L', low: true },
+                { name: 'Clarificante Maxfloc', qty: 1.0, unit: 'L', low: false }
+            ],
+            visits: [
+                {
+                    id: 'v1',
+                    date: '25/11/2026 às 10:15',
+                    summary: 'Limpeza semanal completa, aspiração de fundo e balanceamento químico.',
+                    services: ['Peneiração da superfície', 'Aspiração de fundo', 'Escovação paredes/bordas', 'Limpeza pré-filtro', 'Análise & dosagem'],
+                    productsApplied: 'Cloro Granulado 120g, Clarificante 180ml',
+                    photoBefore: '',
+                    photoAfter: ''
+                },
+                {
+                    id: 'v2',
+                    date: '18/11/2026 às 09:40',
+                    summary: 'Manutenção preventiva e retrolavagem da areia do filtro.',
+                    services: ['Peneiração da superfície', 'Aspiração de fundo', 'Retrolavagem do filtro', 'Dosagem de manutenção'],
+                    productsApplied: 'Cloro Granulado 100g, Algicida Manutenção 150ml',
+                    photoBefore: '',
+                    photoAfter: ''
+                }
+            ],
+            billing: {
+                monthLabel: 'Novembro 2026',
+                dueDay: 10,
+                amount: 260.00,
+                paid: false
+            },
+            receipts: [
+                { id: 'r1', num: '#REC-2026-0104', date: '08/10/2026', reference: 'Manutenção Mensal - Outubro 2026', amount: 260.00, method: 'Pix' },
+                { id: 'r2', num: '#REC-2026-0089', date: '09/09/2026', reference: 'Manutenção Mensal - Setembro 2026', amount: 260.00, method: 'Pix' }
+            ]
+        };
+
+        // 5. Renderização Completa do Portal
+        let currentPortalData = null;
+        let activePortalToken = null;
+        let isDemoModeActive = false;
+
+        function closeContractModal() {
+            document.getElementById('client-contract-modal')?.classList.add('hidden');
+        }
+        window.closeContractModal = closeContractModal;
+
+        function openClientContractModal() {
+            if (!currentPortalData) return;
+            const comp = currentPortalData.company || DEMO_PORTAL_DATA.company;
+            const cli = currentPortalData.client || DEMO_PORTAL_DATA.client;
+            const bill = currentPortalData.billing || DEMO_PORTAL_DATA.billing;
+            const card = document.getElementById('client-contract-card');
+            if (!card) return;
+
+            const isMensal = (cli.planType || 'mensal').toLowerCase() !== 'avulsa';
+            const isClientProd = (cli.productMode || 'mattei') === 'cliente';
+            const priceVal = cli.price ?? bill.amount ?? 260;
+            const dueDayVal = cli.dueDay ?? bill.dueDay ?? 10;
+            const contractDate = cli.contractDate || '01/11/2026';
+            const cityLabel = `${comp.city || 'Joinville'} - SC`;
+            const isSigned = Boolean(cli.contractSigned);
+
+            card.innerHTML = `
+                <div class="bg-[#0c4a6e] text-white p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-black text-sm truncate">📄 Contrato de Prestação de Serviços</div>
+                        <div class="text-[10px] text-pool-100 truncate">${escapeHTML(comp.companyName || 'Piscinas Mattei')} • ${escapeHTML(cityLabel)}</div>
+                    </div>
+                    <button type="button" id="btn-close-contract-x" aria-label="Fechar Contrato" class="shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center font-black transition">✕</button>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-3.5 text-xs">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${isSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                            ${isSigned ? `✓ Assinado Digitalmente (${escapeHTML(cli.contractSignedAt || contractDate)})` : '✍️ Aguardando Assinatura Digital'}
+                        </span>
+                        <span class="text-[11px] font-bold text-slate-500">Vigência: ${escapeHTML(contractDate)}</span>
+                    </div>
+
+                    <div id="printable-contract" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-[11px] text-slate-800 space-y-2.5 leading-relaxed max-h-[54vh] overflow-y-auto">
+                        <div class="border-b border-slate-300 pb-2">
+                            <div class="font-black text-xs uppercase text-pool-900">CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE MANUTENÇÃO E TRATAMENTO DE PISCINA</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${escapeHTML(cityLabel)} • Data de emissão: ${escapeHTML(contractDate)}</div>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                            <div><strong>CONTRATADA:</strong> ${escapeHTML(comp.companyName || 'Piscinas Mattei')}, inscrita no CNPJ/CPF sob nº ${escapeHTML(comp.document || '58.318.451/0001-72')}, WhatsApp ${escapeHTML(comp.phone || '(47) 99655-2666')}, com atuação em ${escapeHTML(cityLabel)}.</div>
+                            <div><strong>CONTRATANTE:</strong> ${escapeHTML(cli.name || 'Cliente')}${cli.cpf ? `, CPF/RG nº ${escapeHTML(cli.cpf)}` : ''}${cli.phone ? `, WhatsApp ${escapeHTML(cli.phone)}` : ''}, residente em ${escapeHTML(cli.address || 'endereço cadastrado')}.</div>
+                        </div>
+
+                        <p><strong>Cláusula 1ª — Do Objeto e Especificações Técnicas da Piscina:</strong> O presente instrumento tem por objeto a prestação de serviços técnicos especializados de limpeza e tratamento químico da piscina localizada no endereço do CONTRATANTE, com capacidade aproximada de <strong>${Number(cli.volume || 25000).toLocaleString('pt-BR')} litros</strong>, revestimento em <strong>${escapeHTML(cli.surface || 'Azulejo / Pastilha')}</strong>, sistema de sanitização <strong>${escapeHTML(cli.system || 'Cloro Convencional')}</strong>, com atendimentos semanais fixos às <strong>${escapeHTML(cli.visitDay || 'Quarta-feira')}s</strong>.</p>
+
+                        <p><strong>Cláusula 2ª — Da Rotina de Atendimento e Serviços Inclusos:</strong> Em cada visita técnica programada, a CONTRATADA executará: peneiração da superfície da água, aspiração completa do fundo, escovação das paredes e bordas, limpeza dos cestos do pré-filtro e skimmer, retrolavagem/enxágue do filtro de areia quando necessário, além da análise e balanceamento químico de pH e Cloro Livre.</p>
+
+                        <p><strong>Cláusula 3ª — Do Fornecimento de Produtos Químicos:</strong> ${isClientProd
+                            ? 'A presente contratação ocorre na modalidade <strong>Somente Mão de Obra (Produtos do Cliente)</strong>, cabendo ao CONTRATANTE adquirir e manter disponíveis no local os produtos químicos indicados pela CONTRATADA para a continuidade do tratamento.'
+                            : 'Os <strong>produtos químicos de manutenção preventiva estão inclusos</strong> e serão fornecidos pela CONTRATADA, excetuando-se tratamentos de choque para recuperação inicial de água verde/abandonada ou reparos hidráulicos/elétricos em equipamentos, que serão orçados previamente.'}</p>
+
+                        <p><strong>Cláusula 4ª — Do Valor, Vencimento, Pix e Reajuste:</strong> Pelos serviços descritos, o CONTRATANTE pagará à CONTRATADA o valor de <strong>${formatBRL(priceVal)}</strong>${isMensal ? ` mensais, com vencimento todo <strong>dia ${dueDayVal}</strong>` : ' pela visita avulsa'}, preferencialmente via Pix através da chave <strong>${escapeHTML(comp.pixKey || 'pix@piscinasmattei.com.br')}</strong>. O valor mensal poderá ser reajustado anualmente de acordo com a variação dos insumos químicos e custos operacionais.</p>
+
+                        <p><strong>Cláusula 5ª — Das Condições de Acesso, Energia, Água e Clima:</strong> O CONTRATANTE compromete-se a franquear acesso livre e seguro à área de lazer e casa de máquinas no dia agendado, mantendo motobomba, filtro, rede elétrica e abastecimento de água em pleno funcionamento. Em caso de chuvas fortes, tempestades elétricas ou feriados nacionais, a visita poderá ser reagendada pela CONTRATADA sem prejuízo à qualidade da água.</p>
+
+                        <p><strong>Cláusula 6ª — Da Vigência, Suspensão e Rescisão:</strong> Este contrato vigorará por prazo indeterminado a partir de ${escapeHTML(contractDate)}, podendo ser rescindido por qualquer das partes mediante aviso prévio mínimo de <strong>15 (quinze) dias</strong>, sem cobrança de multa rescisória, quitando-se apenas os serviços já executados até a data do encerramento.</p>
+
+                        ${cli.contractNotes ? `<p><strong>Observações Específicas:</strong> ${escapeHTML(cli.contractNotes)}</p>` : ''}
+
+                        <div class="grid grid-cols-2 gap-4 pt-4 text-center">
+                            <div>
+                                <div class="h-10 flex items-end justify-center text-[10px] italic text-pool-800 font-bold">Assinado eletronicamente</div>
+                                <div class="border-t border-slate-400 pt-1 font-bold text-[10px]">${escapeHTML(comp.companyName || 'Piscinas Mattei')}</div>
+                                <div class="text-[9px] text-slate-500">CONTRATADA</div>
+                            </div>
+                            <div>
+                                <div class="h-10 flex items-end justify-center">
+                                    ${cli.contractSignatureDataUrl ? `<img src="${escapeHTML(cli.contractSignatureDataUrl)}" alt="Assinatura Contratante" class="h-10 mx-auto object-contain">` : '<span class="text-[10px] text-slate-400">Pendente de assinatura</span>'}
+                                </div>
+                                <div class="border-t border-slate-400 pt-1 font-bold text-[10px]">${escapeHTML(cli.name || 'Contratante')}</div>
+                                <div class="text-[9px] text-slate-500">CONTRATANTE</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${!isSigned ? `
+                        <div class="p-3 rounded-2xl bg-pool-50/70 border border-pool-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-[11px] font-extrabold text-pool-900">✍️ Assinar Contrato Digitalmente (Desenhe abaixo):</label>
+                                <button type="button" id="btn-clear-client-sig" class="text-[11px] font-bold text-rose-600 hover:underline">Limpar</button>
+                            </div>
+                            <div class="border-2 border-dashed border-pool-300 rounded-xl bg-white overflow-hidden touch-none">
+                                <canvas id="client-sig-canvas" width="440" height="90" class="w-full h-20 block cursor-crosshair"></canvas>
+                            </div>
+                            <button type="button" id="btn-confirm-client-sig" class="w-full py-2.5 bg-pool-600 hover:bg-pool-700 text-white font-black text-xs rounded-xl shadow transition">
+                                ✓ Confirmar e Assinar Contrato
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    <div class="space-y-2 pt-1">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="window.print()" class="py-3 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs rounded-xl flex items-center justify-center gap-1.5">
+                                <span>🖨️ Imprimir / Salvar PDF</span>
+                            </button>
+                            <button type="button" id="btn-contract-share-wa" class="py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-black text-xs rounded-xl flex items-center justify-center gap-1.5">
+                                <span>📲 Enviar no WhatsApp</span>
+                            </button>
+                        </div>
+                        <button type="button" id="btn-close-contract-bottom" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl">
+                            Fechar Contrato
+                        </button>
+                    </div>
+                </div>`;
+
+            document.getElementById('client-contract-modal')?.classList.remove('hidden');
+            try { window.history.pushState({ modal: 'contract' }, ''); } catch (e) {}
+
+            document.getElementById('btn-close-contract-x')?.addEventListener('click', closeContractModal);
+            document.getElementById('btn-close-contract-bottom')?.addEventListener('click', closeContractModal);
+
+            const sigCanvas = document.getElementById('client-sig-canvas');
+            let hasDrawn = false;
+            if (sigCanvas) {
+                const ctx = sigCanvas.getContext('2d');
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#0c4a6e';
+                let drawing = false;
+                const getPos = ev => {
+                    const rect = sigCanvas.getBoundingClientRect();
+                    const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                    const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                    return { x: ((cx - rect.left) / rect.width) * sigCanvas.width, y: ((cy - rect.top) / rect.height) * sigCanvas.height };
+                };
+                sigCanvas.addEventListener('mousedown', ev => { drawing = true; hasDrawn = true; const p = getPos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+                sigCanvas.addEventListener('mousemove', ev => { if (!drawing) return; const p = getPos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+                sigCanvas.addEventListener('mouseup', () => { drawing = false; });
+                sigCanvas.addEventListener('touchstart', ev => { drawing = true; hasDrawn = true; const p = getPos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: true });
+                sigCanvas.addEventListener('touchmove', ev => { if (!drawing) return; ev.preventDefault(); const p = getPos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+                sigCanvas.addEventListener('touchend', () => { drawing = false; });
+
+                document.getElementById('btn-clear-client-sig')?.addEventListener('click', () => {
+                    ctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+                    hasDrawn = false;
+                });
+
+                document.getElementById('btn-confirm-client-sig')?.addEventListener('click', async () => {
+                    if (!hasDrawn) {
+                        showToast('Desenhe sua assinatura no quadro acima antes de confirmar.');
+                        return;
+                    }
+                    const sigUrl = sigCanvas.toDataURL('image/png');
+                    const signedAt = new Date().toLocaleDateString('pt-BR') + ' às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    currentPortalData.client = {
+                        ...cli,
+                        contractSigned: true,
+                        contractSignedAt: signedAt,
+                        contractSignatureDataUrl: sigUrl
+                    };
+                    if (activePortalToken && !isDemoModeActive && firestoreDbInstance) {
+                        try {
+                            await updateDoc(doc(firestoreDbInstance, 'portais_clientes', activePortalToken), {
+                                'client.contractSigned': true,
+                                'client.contractSignedAt': signedAt,
+                                'client.contractSignatureDataUrl': sigUrl
+                            });
+                        } catch (err) {}
+                    }
+                    showToast('Contrato assinado digitalmente com sucesso!');
+                    renderPortal(currentPortalData, isDemoModeActive);
+                    openClientContractModal();
+                });
+            }
+
+            document.getElementById('btn-contract-share-wa')?.addEventListener('click', () => {
+                const msg =
+                    `*CONTRATO DE MANUTENÇÃO DE PISCINA — ${comp.companyName || 'Piscinas Mattei'}*\n` +
+                    `👤 *Contratante:* ${cli.name || 'Cliente'}\n` +
+                    `📍 *Endereço:* ${cli.address || ''}\n` +
+                    `🏊 *Piscina:* ${Number(cli.volume || 25000).toLocaleString('pt-BR')}L • ${cli.surface || 'Azulejo'} • Dia: *${cli.visitDay || 'Quarta-feira'}*\n` +
+                    `💰 *Valor:* *${formatBRL(priceVal)}*${isMensal ? `/mês (venc. dia ${dueDayVal})` : ' (avulsa)'}\n` +
+                    `✅ *Status:* ${currentPortalData.client?.contractSigned ? `Assinado digitalmente em ${currentPortalData.client.contractSignedAt}` : 'Aguardando assinatura'}`;
+                openTechWhatsApp(msg);
+            });
+        }
+
+        function renderPortal(data, isDemo = false) {
+            currentPortalData = data;
+            isDemoModeActive = isDemo;
+            document.getElementById('portal-loader')?.classList.add('hidden');
+            document.getElementById('portal-empty-token')?.classList.add('hidden');
+            document.getElementById('portal-main')?.classList.remove('hidden');
+            document.getElementById('portal-bottom-bar')?.classList.remove('hidden');
+
+            const comp = data.company || DEMO_PORTAL_DATA.company;
+            const cli = data.client || DEMO_PORTAL_DATA.client;
+            const status = data.bathingStatus || DEMO_PORTAL_DATA.bathingStatus;
+            const params = data.latestParams || DEMO_PORTAL_DATA.latestParams;
+
+            const contractBadge = document.getElementById('contract-badge-pill');
+            if (contractBadge) {
+                contractBadge.textContent = cli.contractSigned ? '✓ Assinado' : 'Abrir →';
+                contractBadge.className = cli.contractSigned
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-black bg-white dark:bg-[#0f172a] text-pool-700 dark:text-pool-300 border border-pool-200 dark:border-pool-800';
+            }
+
+            document.getElementById('portal-company-name').textContent = comp.companyName || 'Piscinas Mattei';
+            document.getElementById('live-status-label').textContent = isDemo ? 'Modo Demonstração Interativa' : 'Conectado em tempo real';
+            if (isDemo) {
+                document.getElementById('live-dot').className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0';
+            }
+
+            // Identidade
+            document.getElementById('client-name').textContent = cli.name || 'Cliente';
+            document.getElementById('client-address').textContent = cli.address || '';
+            document.getElementById('pool-volume').textContent = `${Number(cli.volume || 25000).toLocaleString('pt-BR')} L`;
+            document.getElementById('pool-surface').textContent = cli.surface || 'Azulejo';
+            document.getElementById('pool-system').textContent = cli.system || 'Cloro';
+            document.getElementById('last-visit-badge').textContent = `Última visita: ${(data.visits?.[0]?.date || 'Recente').split(' ')[0]}`;
+
+            // Semáforo de Banho
+            const statusCard = document.getElementById('bathing-status-card');
+            const iconBox = document.getElementById('bathing-icon-box');
+            const tagEl = document.getElementById('bathing-tag');
+            if (status.code === 'tratamento') {
+                statusCard.className = 'rounded-2xl p-4 shadow-md border bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100 space-y-3';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-xl shrink-0';
+                iconBox.textContent = '🔴';
+                tagEl.className = 'text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-600 text-white';
+            } else if (status.code === 'aguardar') {
+                statusCard.className = 'rounded-2xl p-4 shadow-md border bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100 space-y-3';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-xl shrink-0';
+                iconBox.textContent = '🟡';
+                tagEl.className = 'text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-slate-950';
+            } else {
+                statusCard.className = 'rounded-2xl p-4 shadow-md border bg-emerald-50 dark:bg-emerald-950/45 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100 space-y-3';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0';
+                iconBox.textContent = '🟢';
+                tagEl.className = 'text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+            }
+            document.getElementById('bathing-title').textContent = status.title || 'Piscina Liberada para Uso';
+            document.getElementById('bathing-desc').textContent = status.description || '';
+            document.getElementById('bathing-updated-at').textContent = status.updatedAt || '';
+            document.getElementById('pump-hours-label').textContent = status.pumpHours || '6 horas/dia';
+
+            // Parâmetros Químicos
+            const paramCards = [
+                { label: 'pH', val: params.ph ?? '7.4', ideal: '7.2–7.6', ok: Number(params.ph) >= 7.0 && Number(params.ph) <= 7.8 },
+                { label: 'Cloro Livre', val: `${params.cloro ?? '2.0'} ppm`, ideal: '1.0–3.0', ok: Number(params.cloro) >= 1 && Number(params.cloro) <= 4 },
+                { label: 'Alcalinidade', val: `${params.alcalinidade ?? '100'}`, ideal: '80–120', ok: Number(params.alcalinidade) >= 80 && Number(params.alcalinidade) <= 130 },
+                { label: 'Cianúrico', val: `${params.cianurico ?? '40'}`, ideal: '30–50', ok: Number(params.cianurico) <= 70 },
+                { label: 'Temperatura', val: `${params.temperatura ?? '27'}°C`, ideal: 'Conforto', ok: true }
+            ];
+            document.getElementById('params-grid').innerHTML = paramCards.map(p => `
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center">
+                    <span class="text-[10px] font-bold text-slate-500 block">${p.label}</span>
+                    <strong class="text-sm font-black block my-0.5">${escapeHTML(p.val)}</strong>
+                    <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-extrabold ${p.ok ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 text-amber-800'}">${p.ok ? 'Ideal' : 'Ajustado'}</span>
+                </div>`).join('');
+
+            // Gráfico SVG de Evolução (pH & Cloro)
+            const pts = Array.isArray(data.historyChart) && data.historyChart.length > 0 ? data.historyChart : DEMO_PORTAL_DATA.historyChart;
+            const svgW = 360, svgH = 110, padX = 28, padY = 18;
+            const stepX = pts.length > 1 ? (svgW - padX * 2) / (pts.length - 1) : 0;
+            const mapPhY = v => svgH - padY - ((Math.min(8.2, Math.max(6.6, Number(v) || 7.4)) - 6.6) / 1.6) * (svgH - padY * 2);
+            const mapClY = v => svgH - padY - (Math.min(4, Math.max(0, Number(v) || 1.5)) / 4) * (svgH - padY * 2);
+
+            const phPoints = pts.map((p, i) => `${padX + i * stepX},${mapPhY(p.ph)}`).join(' ');
+            const clPoints = pts.map((p, i) => `${padX + i * stepX},${mapClY(p.cl)}`).join(' ');
+
+            document.getElementById('history-chart-box').innerHTML = `
+                <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-28 overflow-visible">
+                    <line x1="${padX}" y1="${svgH - padY}" x2="${svgW - padX}" y2="${svgH - padY}" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1"/>
+                    <polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${phPoints}"/>
+                    <polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${clPoints}"/>
+                    ${pts.map((p, i) => {
+                        const x = padX + i * stepX;
+                        return `
+                            <circle cx="${x}" cy="${mapPhY(p.ph)}" r="3.5" fill="#0284c7"/>
+                            <circle cx="${x}" cy="${mapClY(p.cl)}" r="3.5" fill="#10b981"/>
+                            <text x="${x}" y="${svgH - 3}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="bold">${escapeHTML(p.date)}</text>
+                        `;
+                    }).join('')}
+                </svg>`;
+
+            // Estoque na Casa do Cliente (se houver)
+            const homeSec = document.getElementById('home-stock-section');
+            if (Array.isArray(data.homeStock) && data.homeStock.length > 0) {
+                homeSec.classList.remove('hidden');
+                document.getElementById('home-stock-list').innerHTML = data.homeStock.map(it => `
+                    <div class="p-2.5 rounded-xl border ${it.low ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800' : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-[#334155]'} flex items-center justify-between text-xs">
+                        <span class="font-bold">${escapeHTML(it.name)}</span>
+                        <span class="font-black ${it.low ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600'}">${it.qty} ${escapeHTML(it.unit)} ${it.low ? '⚠️' : '✓'}</span>
+                    </div>`).join('');
+            } else {
+                homeSec.classList.add('hidden');
+            }
+
+            // Timeline de Visitas, Laudos & Fotos Antes/Depois
+            const visits = Array.isArray(data.visits) ? data.visits : [];
+            document.getElementById('visits-timeline').innerHTML = visits.map(v => `
+                <article class="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-pool-700 dark:text-pool-400">📅 ${escapeHTML(v.date)}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">Concluída</span>
+                    </div>
+                    <p class="text-xs font-medium text-slate-700 dark:text-slate-200">${escapeHTML(v.summary)}</p>
+                    <div class="flex flex-wrap gap-1">
+                        ${(v.services || []).map(s => `<span class="px-2 py-0.5 rounded bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#334155] text-[10px] font-bold">✓ ${escapeHTML(s)}</span>`).join('')}
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong>Produtos aplicados:</strong> ${escapeHTML(v.productsApplied || 'Manutenção padrão')}</p>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" data-zoom-img="${escapeHTML(v.photoBefore || '')}" data-zoom-cap="ANTES • ${escapeHTML(v.date)}" class="rounded-xl overflow-hidden border border-slate-300 dark:border-[#334155] h-28 relative group">
+                            ${v.photoBefore
+                                ? `<img src="${escapeHTML(v.photoBefore)}" alt="Antes" class="w-full h-full object-cover"><span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-black/65 text-white text-[9px] font-black">ANTES</span>`
+                                : `<div class="w-full h-full bg-gradient-to-br from-emerald-800 to-teal-900 text-white flex flex-col items-center justify-center p-2"><span class="text-[10px] font-black bg-black/30 px-2 py-0.5 rounded">ANTES</span><span class="text-[10px] mt-1 opacity-90">Início da visita</span></div>`}
+                        </button>
+                        <button type="button" data-zoom-img="${escapeHTML(v.photoAfter || '')}" data-zoom-cap="DEPOIS • ${escapeHTML(v.date)}" class="rounded-xl overflow-hidden border border-slate-300 dark:border-[#334155] h-28 relative group">
+                            ${v.photoAfter
+                                ? `<img src="${escapeHTML(v.photoAfter)}" alt="Depois" class="w-full h-full object-cover"><span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-pool-600 text-white text-[9px] font-black">DEPOIS ✨</span>`
+                                : `<div class="w-full h-full bg-gradient-to-br from-pool-500 to-cyan-600 text-white flex flex-col items-center justify-center p-2"><span class="text-[10px] font-black bg-black/25 px-2 py-0.5 rounded">DEPOIS ✨</span><span class="text-[10px] mt-1 font-bold">Cristalina e tratada</span></div>`}
+                        </button>
+                    </div>
+                </article>`).join('');
+
+            // Financeiro & Pix em Tempo Real
+            const bill = data.billing || DEMO_PORTAL_DATA.billing;
+            const pill = document.getElementById('billing-status-pill');
+            const billBox = document.getElementById('current-billing-box');
+            if (bill.paid) {
+                pill.textContent = '✓ Pago';
+                pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800';
+                billBox.innerHTML = `
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">${escapeHTML(bill.monthLabel)} — Quitado</p>
+                            <p class="text-lg font-black text-emerald-700 dark:text-emerald-400">${formatBRL(bill.amount)}</p>
+                        </div>
+                        <span class="text-2xl">✅</span>
+                    </div>`;
+            } else {
+                pill.textContent = `Vence dia ${bill.dueDay || 10}`;
+                pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-amber-100 text-amber-800';
+                const brCode = generatePixPayload({
+                    pixKey: comp.pixKey,
+                    merchantName: comp.companyName,
+                    merchantCity: comp.city,
+                    amount: bill.amount,
+                    txid: 'PMCLIENT'
+                });
+                billBox.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center space-y-2.5">
+                        <span class="text-[10px] font-extrabold uppercase text-amber-600">Mensalidade em Aberto (${escapeHTML(bill.monthLabel)})</span>
+                        <div class="text-2xl font-black">${formatBRL(bill.amount)}</div>
+                        <div class="p-2 bg-white border border-slate-200 rounded-2xl inline-block">${buildPixQrSvg(brCode, 144)}</div>
+                        <div class="bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-[#334155] rounded-lg p-2 text-[9px] font-mono text-slate-500 break-all max-h-11 overflow-hidden">${brCode}</div>
+                        <button type="button" id="btn-client-copy-pix" class="w-full py-3 bg-pool-600 hover:bg-pool-700 text-white font-black text-xs rounded-xl shadow">
+                            📋 Copiar Código Pix (Copia e Cola)
+                        </button>
+                    </div>`;
+                document.getElementById('btn-client-copy-pix')?.addEventListener('click', () => {
+                    try { navigator.clipboard?.writeText(brCode); } catch (e) {}
+                    showToast('Código Pix copiado! Cole no app do seu banco.');
+                });
+            }
+
+            // Recibos Quitados (Download PNG 2x)
+            const receipts = Array.isArray(data.receipts) ? data.receipts : [];
+            document.getElementById('receipts-list').innerHTML = receipts.length === 0
+                ? '<p class="text-xs text-slate-400">Nenhum recibo emitido ainda.</p>'
+                : receipts.map((r, idx) => `
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] flex items-center justify-between gap-2 text-xs">
+                        <div>
+                            <p class="font-extrabold">${escapeHTML(r.reference)}</p>
+                            <p class="text-[10px] text-slate-500">${escapeHTML(r.num)} • ${escapeHTML(r.date)} • ${formatBRL(r.amount)}</p>
+                        </div>
+                        <button type="button" data-dl-receipt-idx="${idx}" class="px-3 py-2 bg-teal-600 text-white font-extrabold text-[11px] rounded-xl shrink-0">
+                            🖼️ Baixar Recibo
+                        </button>
+                    </div>`).join('');
+        }
+
+        // Lightbox e Ações de Recibo / WhatsApp
+        document.getElementById('visits-timeline')?.addEventListener('click', e => {
+            const btn = e.target.closest('[data-zoom-img]');
+            if (!btn) return;
+            const src = btn.getAttribute('data-zoom-img');
+            if (!src) { showToast('Foto demonstrativa — fotos reais aparecem em tela cheia!'); return; }
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox-caption').textContent = btn.getAttribute('data-zoom-cap') || '';
+            document.getElementById('photo-lightbox')?.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-lightbox')?.addEventListener('click', () => document.getElementById('photo-lightbox')?.classList.add('hidden'));
+
+        document.getElementById('receipts-list')?.addEventListener('click', async e => {
+            const btn = e.target.closest('[data-dl-receipt-idx]');
+            if (!btn || !currentPortalData) return;
+            const rec = currentPortalData.receipts[parseInt(btn.getAttribute('data-dl-receipt-idx'), 10)];
+            if (!rec) return;
+            const blob = await generateReceiptPNG({
+                company: currentPortalData.company || DEMO_PORTAL_DATA.company,
+                receiptNum: rec.num,
+                clientName: currentPortalData.client?.name || 'Cliente',
+                amount: rec.amount,
+                reference: rec.reference,
+                method: rec.method || 'Pix',
+                dateStr: rec.date
+            });
+            if (!blob) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Recibo_${rec.num.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+            a.click();
+            showToast('Recibo PNG baixado!');
+        });
+
+        const openTechWhatsApp = text => {
+            const wa = (currentPortalData?.company?.whatsapp || '5547996552666').replace(/\D/g, '');
+            window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+        };
+
+        document.getElementById('btn-request-extra-visit')?.addEventListener('click', () => {
+            const name = currentPortalData?.client?.name || 'Cliente';
+            openTechWhatsApp(`Olá! Aqui é *${name}*. Gostaria de agendar uma *visita extra / limpeza pós-festa* para a minha piscina. Qual horário você tem disponível?`);
+        });
+        document.getElementById('btn-contact-tech')?.addEventListener('click', () => {
+            const name = currentPortalData?.client?.name || 'Cliente';
+            openTechWhatsApp(`Olá *${currentPortalData?.company?.companyName || 'Piscinas Mattei'}*! Aqui é *${name}*, estou acessando o Portal da minha piscina.`);
+        });
+        document.getElementById('btn-notify-bought')?.addEventListener('click', () => {
+            const name = currentPortalData?.client?.name || 'Cliente';
+            openTechWhatsApp(`Olá! Aqui é *${name}*. Vi no Portal da Piscina o aviso de reposição e já providenciei os produtos aqui em casa! 👍`);
+        });
+        document.getElementById('btn-top-view-contract')?.addEventListener('click', openClientContractModal);
+        document.getElementById('btn-open-contract-modal')?.addEventListener('click', openClientContractModal);
+        document.getElementById('btn-top-request-extra')?.addEventListener('click', () => {
+            const name = currentPortalData?.client?.name || 'Cliente';
+            openTechWhatsApp(`Olá! Aqui é *${name}*. Gostaria de agendar uma *visita extra / limpeza pós-festa* para a minha piscina. Qual horário você tem disponível?`);
+        });
+        document.getElementById('btn-top-contact-tech')?.addEventListener('click', () => {
+            const name = currentPortalData?.client?.name || 'Cliente';
+            openTechWhatsApp(`Olá *${currentPortalData?.company?.companyName || 'Piscinas Mattei'}*! Aqui é *${name}*, estou acessando o Portal da minha piscina.`);
+        });
+
+        document.getElementById('client-contract-modal')?.addEventListener('click', e => {
+            if (e.target && e.target.id === 'client-contract-modal') closeContractModal();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeContractModal();
+                document.getElementById('photo-lightbox')?.classList.add('hidden');
+            }
+        });
+        window.addEventListener('popstate', () => {
+            const cModal = document.getElementById('client-contract-modal');
+            if (cModal && !cModal.classList.contains('hidden')) closeContractModal();
+        });
+
+        // 6. Inicialização Firebase Real-Time ou Demo
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('token');
+        activePortalToken = token;
+        const forceDemo = params.get('demo') === '1';
+        let firestoreDbInstance = null;
+
+        document.getElementById('btn-load-demo-now')?.addEventListener('click', () => renderPortal(DEMO_PORTAL_DATA, true));
+
+        if (forceDemo) {
+            renderPortal(DEMO_PORTAL_DATA, true);
+        } else if (token) {
+            try {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyAuaO4lteTGcgiXyro1egTGmOtbE-s-o0k",
+                    authDomain: "piscinas-mattei.firebaseapp.com",
+                    projectId: "piscinas-mattei",
+                    storageBucket: "piscinas-mattei.firebasestorage.app",
+                    messagingSenderId: "707955609736",
+                    appId: "1:707955609736:web:3934df5ca31a9d0cff8f3d"
+                };
+                const app = initializeApp(firebaseConfig);
+                const db = getFirestore(app);
+                firestoreDbInstance = db;
+                onSnapshot(doc(db, 'portais_clientes', token), snap => {
+                    if (snap.exists()) {
+                        renderPortal(snap.data(), false);
+                    } else {
+                        document.getElementById('portal-loader')?.classList.add('hidden');
+                        document.getElementById('portal-empty-token')?.classList.remove('hidden');
+                    }
+                }, () => {
+                    document.getElementById('portal-loader')?.classList.add('hidden');
+                    document.getElementById('portal-empty-token')?.classList.remove('hidden');
+                });
+            } catch (e) {
+                renderPortal(DEMO_PORTAL_DATA, true);
+            }
+        } else {
+            document.getElementById('portal-loader')?.classList.add('hidden');
+            document.getElementById('portal-empty-token')?.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
