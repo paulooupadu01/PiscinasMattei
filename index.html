@@ -446,7 +446,7 @@
             </section>
 
             <!-- =============================================================== -->
-            <!-- ABA 3: CLIENTES (CARTEIRA + GRADE ANUAL + CONTRATOS + CASA)     -->
+            <!-- ABA 3: CLIENTES (CARTEIRA + GRADE ANUAL + CONTRATOS + RECIBOS)  -->
             <!-- =============================================================== -->
             <section id="view-clientes" class="hidden space-y-3">
                 <div class="flex gap-2">
@@ -1003,10 +1003,17 @@
         </div>
     </div>
 
-    <!-- MODAL CONTRATO / RECIBO OFICIAL DO CLIENTE -->
-    <div id="client-doc-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs overflow-y-auto p-4">
+    <!-- MODAL CONTRATO DE PRESTAÇÃO DE SERVIÇOS ELABORADO -->
+    <div id="contract-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
         <div class="min-h-full flex items-center justify-center">
-            <div id="client-doc-card" class="bg-white text-slate-900 rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl"></div>
+            <div id="contract-card" class="bg-white text-slate-900 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl my-4"></div>
+        </div>
+    </div>
+
+    <!-- MODAL RECIBO DE PAGAMENTO PROFISSIONAL -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4">
+        <div class="min-h-full flex items-center justify-center">
+            <div id="receipt-card" class="bg-white text-slate-900 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl my-4"></div>
         </div>
     </div>
 
@@ -1494,7 +1501,7 @@
 
                 if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
                     const swCode = [
-                        "const CACHE = 'pm-business-v3';",
+                        "const CACHE = 'pm-business-v4';",
                         "self.addEventListener('install', e => self.skipWaiting());",
                         "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));",
                         "self.addEventListener('fetch', e => {",
@@ -1901,7 +1908,8 @@
         // ---------------------------------------------------------------------
         const ALL_MODAL_IDS = [
             'pix-invoice-modal',
-            'client-doc-modal',
+            'contract-modal',
+            'receipt-modal',
             'client-modal',
             'extra-visit-modal',
             'reactivate-avulsa-modal',
@@ -1937,7 +1945,6 @@
             ALL_MODAL_IDS.forEach(closeModal);
         }
 
-        // Delegação global na fase de captura para fechar por [data-close-modal] ou toque no backdrop
         ['click', 'touchend'].forEach(evtName => {
             document.addEventListener(evtName, e => {
                 const closeTrigger = e.target && e.target.closest ? e.target.closest('[data-close-modal]') : null;
@@ -2615,7 +2622,7 @@
         });
 
         // ---------------------------------------------------------------------
-        // 11. ABA 3: CLIENTES (GRADE ANUAL JAN–DEZ + CONTRATO + CASA)
+        // 11. ABA 3: CLIENTES (GRADE ANUAL JAN–DEZ + CONTRATO + RECIBO + CASA)
         // ---------------------------------------------------------------------
         let selectedPlanFilter = 'Todos';
         function renderPlanTypeFilters() {
@@ -2693,11 +2700,12 @@
                         </div>
                     </div>` : ''}
 
-                    <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                         <button type="button" data-action="open-whatsapp" data-id="${safeId}" class="py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">WhatsApp</button>
-                        ${!helperMode ? `<button type="button" data-action="open-pix-invoice" data-id="${safeId}" class="py-2 bg-pool-600 text-white rounded-xl text-xs font-bold">🧾 Fatura Pix</button>` : ''}
+                        ${!helperMode ? `<button type="button" data-action="open-pix-invoice" data-id="${safeId}" class="py-2 bg-pool-600 text-white rounded-xl text-xs font-bold">💳 Pix</button>` : ''}
+                        ${!helperMode ? `<button type="button" data-action="open-receipt" data-id="${safeId}" class="py-2 bg-teal-600 text-white rounded-xl text-xs font-bold">🧾 Recibo</button>` : ''}
                         <button type="button" data-action="open-contract" data-id="${safeId}" class="py-2 bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold">📄 Contrato</button>
-                        <button type="button" data-action="diagnose-client" data-id="${safeId}" class="py-2 bg-cyan-600 text-white rounded-xl text-xs font-bold">🧪 Diagnosticar</button>
+                        <button type="button" data-action="diagnose-client" data-id="${safeId}" class="py-2 bg-cyan-600 text-white rounded-xl text-xs font-bold">🧪 Laudo</button>
                     </div>
                 </article>`;
             }).join('');
@@ -2934,11 +2942,9 @@
 
             const box = document.getElementById('diag-result-container');
             box.classList.remove('hidden');
-            let chemTotal = 0;
-            const chemHtml = savedRep.chemicals.map((ch, idx) => {
+            const chemHtml = savedRep.chemicals.map(ch => {
                 const st = carStock.find(s => s.id === ch.stockId);
                 const cost = Math.max(5, Math.round(ch.qtyNum * (st ? st.price : 20)));
-                chemTotal += cost;
                 return `<div class="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-[#1e293b] rounded-xl text-xs">
                     <span class="font-bold">${escapeHTML(ch.name)} ${savedRep.useClientStock ? (ch.availableAtHome ? '🏠' : '⚠️') : ''}</span>
                     <span class="font-extrabold text-pool-700 dark:text-pool-300">${escapeHTML(ch.amount)} (${formatBRL(cost)})</span>
@@ -2989,7 +2995,6 @@
             document.getElementById('laudo-after-status').textContent = '✓ Foto DEPOIS pronta';
         });
 
-        // Pad de Assinatura Touch/Mouse
         (function initSignaturePad() {
             const canvas = document.getElementById('signature-canvas');
             if (!canvas) return;
@@ -3204,13 +3209,15 @@
                             <span class="text-[10px] font-extrabold uppercase">${ent.paid ? 'Pago' : 'Pendente'}</span>
                         </div>
                     </div>
-                    <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] grid grid-cols-3 gap-1.5">
+                    <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] grid grid-cols-4 gap-1.5">
                         ${isCurrentMonth ? `
-                            <button type="button" data-action="open-pix-invoice" data-id="${escapeHTML(ent.clientId)}" class="py-2 bg-pool-600 text-white rounded-xl text-xs font-bold">🧾 Fatura Pix</button>
+                            <button type="button" data-action="open-pix-invoice" data-id="${escapeHTML(ent.clientId)}" class="py-2 bg-pool-600 text-white rounded-xl text-xs font-bold">💳 Pix</button>
+                            <button type="button" data-action="open-receipt" data-id="${escapeHTML(ent.clientId)}" data-rec-amount="${ent.value}" data-rec-ref="${escapeHTML(ent.label)}" class="py-2 bg-teal-600 text-white rounded-xl text-xs font-bold">🧾 Recibo</button>
                             <button type="button" data-action="open-whatsapp-cobranca" data-id="${escapeHTML(ent.clientId)}" class="py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">WhatsApp</button>
                             <button type="button" data-action="${ent.kind === 'extra' ? 'toggle-extra-pay' : 'toggle-payment'}" data-id="${escapeHTML(ent.clientId)}" data-extra-id="${ent.extra ? escapeHTML(ent.extra.id) : ''}" class="py-2 rounded-xl text-xs font-bold ${ent.paid ? 'bg-slate-100 dark:bg-[#1e293b]' : 'bg-rose-600 text-white'}">${ent.paid ? 'Estornar' : 'Quitar'}</button>
                         ` : `
-                            <button type="button" data-hist-toggle-idx="${idx}" class="col-span-3 py-2 rounded-xl text-xs font-bold ${ent.paid ? 'bg-slate-100 dark:bg-[#1e293b]' : 'bg-emerald-600 text-white'}">${ent.paid ? 'Estornar no Histórico' : 'Dar Baixa Atrasada'}</button>
+                            <button type="button" data-action="open-receipt" data-id="${escapeHTML(ent.clientId)}" data-rec-amount="${ent.value}" data-rec-ref="${escapeHTML(ent.label)} (${escapeHTML(snapshot?.monthLabel || '')})" class="col-span-2 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold">🧾 Emitir Recibo</button>
+                            <button type="button" data-hist-toggle-idx="${idx}" class="col-span-2 py-2 rounded-xl text-xs font-bold ${ent.paid ? 'bg-slate-100 dark:bg-[#1e293b]' : 'bg-emerald-600 text-white'}">${ent.paid ? 'Estornar' : 'Dar Baixa'}</button>
                         `}
                     </div>
                 </article>`;
@@ -3325,7 +3332,7 @@
                                 <button type="button" id="btn-pix-copy-code" class="bg-pool-600 text-white font-extrabold text-[11px] py-2.5 rounded-xl">📋 Copiar Pix</button>
                                 <button type="button" id="btn-pix-download-png" class="bg-slate-800 text-white font-extrabold text-[11px] py-2.5 rounded-xl">🖼️ Baixar PNG</button>
                             </div>
-                            ${!isPaid ? `<button type="button" id="btn-pix-confirm-paid" class="w-full bg-emerald-600 text-white font-black text-xs py-2.5 rounded-xl">✓ Confirmar Recebimento</button>` : ''}
+                            ${!isPaid ? `<button type="button" id="btn-pix-confirm-paid" class="w-full bg-emerald-600 text-white font-black text-xs py-2.5 rounded-xl">✓ Confirmar Recebimento</button>` : `<button type="button" id="btn-pix-emit-receipt" class="w-full bg-teal-600 text-white font-black text-xs py-2.5 rounded-xl">🧾 Emitir Recibo Oficial</button>`}
                             <button type="button" data-close-modal="pix-invoice-modal" onclick="window.closeModal && window.closeModal('pix-invoice-modal')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs py-2.5 rounded-xl">Fechar Fatura</button>
                         </div>
                     </div>`;
@@ -3376,6 +3383,11 @@
                     await updateClientRecord(client.id, { paid: true, payment: 'Pago', annualMonths: annual });
                     closeModal('pix-invoice-modal');
                     showToast('Pagamento Pix confirmado!');
+                    openReceiptModal(client.id);
+                });
+                on('btn-pix-emit-receipt', 'click', () => {
+                    closeModal('pix-invoice-modal');
+                    openReceiptModal(client.id);
                 });
             } catch (fatalErr) {
                 closeModal('pix-invoice-modal');
@@ -3386,75 +3398,109 @@
         // 13.3 PDV Frente de Caixa
         let pdvCart = [];
         function renderPdvView() {
-            const todaySum = pdvSales.reduce((a, b) => a + Number(b.total), 0);
-            document.getElementById('pdv-today-total').textContent = `Hoje: ${formatBRL(todaySum)}`;
             const clientSel = document.getElementById('pdv-client-select');
             if (clientSel) {
                 const prev = clientSel.value;
-                clientSel.innerHTML = '<option value="">Venda Avulsa (Balcão/Picape)</option>' + clients.map(c => `<option value="${escapeHTML(c.id)}">Somar em: ${escapeHTML(c.name)}</option>`).join('');
+                clientSel.innerHTML = '<option value="">Venda Avulsa (Balcão/Picape)</option>' +
+                    clients.map(c => `<option value="${escapeHTML(c.id)}">Somar na fatura de: ${escapeHTML(c.name)}</option>`).join('');
                 clientSel.value = prev;
             }
-            const q = (document.getElementById('pdv-search-input')?.value || '').toLowerCase();
-            const gridEl = document.getElementById('pdv-products-grid');
-            if (gridEl) {
-                gridEl.innerHTML = carStock.filter(p => p.name.toLowerCase().includes(q)).map(p => `
+            const todaySum = pdvSales.reduce((a, b) => a + Number(b.total), 0);
+            const totEl = document.getElementById('pdv-today-total');
+            if (totEl) totEl.textContent = `Hoje: ${formatBRL(todaySum)}`;
+
+            const q = (document.getElementById('pdv-search-input')?.value || '').trim().toLowerCase();
+            const grid = document.getElementById('pdv-products-grid');
+            if (grid) {
+                grid.innerHTML = carStock.filter(p => !q || p.name.toLowerCase().includes(q)).map(p => `
                     <button type="button" data-pdv-add="${p.id}" class="p-2.5 rounded-xl border border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#0f172a] flex items-center justify-between text-left">
                         <div class="min-w-0 pr-2">
                             <p class="text-xs font-extrabold truncate">${escapeHTML(p.name)}</p>
                             <p class="text-[10px] text-slate-500">Estoque: ${p.qty} ${p.unit}</p>
                         </div>
-                        <span class="text-xs font-black text-pool-600 shrink-0">+ ${formatBRL(p.price)}</span>
+                        <span class="text-xs font-black text-pool-600 dark:text-pool-400 shrink-0">${formatBRL(p.price)}</span>
                     </button>`).join('');
             }
             renderPdvCart();
         }
 
         function renderPdvCart() {
-            document.getElementById('pdv-cart-count').textContent = pdvCart.length;
             const listEl = document.getElementById('pdv-cart-list');
-            listEl.innerHTML = pdvCart.length === 0 ? '<p class="text-slate-400 text-center py-2">Carrinho vazio</p>' : pdvCart.map(c => `
-                <div class="flex items-center justify-between bg-white dark:bg-[#0f172a] p-2 rounded-lg">
-                    <span class="font-bold truncate pr-2">${escapeHTML(c.name)} (${c.qty}x)</span>
-                    <span class="font-black">${formatBRL(c.price * c.qty)}</span>
-                </div>`).join('');
+            const countEl = document.getElementById('pdv-cart-count');
+            const finalEl = document.getElementById('pdv-final-total');
+            if (countEl) countEl.textContent = pdvCart.length;
+            if (listEl) {
+                listEl.innerHTML = pdvCart.length === 0
+                    ? '<p class="text-slate-400 text-center py-2">Toque nos produtos acima para adicionar</p>'
+                    : pdvCart.map(item => `
+                        <div class="flex items-center justify-between bg-white dark:bg-[#0f172a] p-2 rounded-lg border border-slate-200 dark:border-[#334155]">
+                            <span class="font-bold truncate pr-2">${escapeHTML(item.name)} (${item.qty}x)</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="font-black">${formatBRL(item.price * item.qty)}</span>
+                                <button type="button" data-pdv-rem="${item.id}" class="text-rose-500 font-bold px-1">✕</button>
+                            </div>
+                        </div>`).join('');
+            }
             const sub = pdvCart.reduce((a, b) => a + b.price * b.qty, 0);
-            const discVal = parseFloat(document.getElementById('pdv-discount-val')?.value) || 0;
-            const discType = document.getElementById('pdv-discount-type')?.value || 'brl';
-            const discount = discType === 'pct' ? sub * (Math.min(100, discVal) / 100) : discVal;
-            document.getElementById('pdv-final-total').textContent = formatBRL(Math.max(0, sub - discount));
+            const dType = document.getElementById('pdv-discount-type')?.value || 'brl';
+            const dVal = parseFloat(document.getElementById('pdv-discount-val')?.value) || 0;
+            const disc = dType === 'pct' ? sub * (Math.min(100, dVal) / 100) : dVal;
+            const finalTot = Math.max(0, sub - disc);
+            if (finalEl) finalEl.textContent = formatBRL(finalTot);
+            return finalTot;
         }
 
         on('pdv-search-input', 'input', renderPdvView);
-        on('pdv-discount-val', 'input', renderPdvCart);
         on('pdv-discount-type', 'change', renderPdvCart);
-        on('btn-pdv-clear', 'click', () => { pdvCart = []; renderPdvCart(); });
+        on('pdv-discount-val', 'input', renderPdvCart);
         on('pdv-products-grid', 'click', e => {
             const btn = e.target.closest('[data-pdv-add]');
             if (!btn) return;
-            const prod = carStock.find(p => p.id === btn.getAttribute('data-pdv-add'));
-            if (!prod || prod.qty <= 0) { showToast('Produto sem estoque!', 'error'); return; }
-            const ex = pdvCart.find(c => c.id === prod.id);
-            if (ex) ex.qty += 1; else pdvCart.push({ ...prod, qty: 1 });
+            const id = btn.getAttribute('data-pdv-add');
+            const prod = carStock.find(p => p.id === id);
+            if (!prod) return;
+            const existing = pdvCart.find(c => c.id === id);
+            if (existing) existing.qty += 1;
+            else pdvCart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
             renderPdvCart();
         });
-        on('btn-pdv-checkout', 'click', () => {
-            if (pdvCart.length === 0) return;
-            const sub = pdvCart.reduce((a, b) => a + b.price * b.qty, 0);
-            const discVal = parseFloat(document.getElementById('pdv-discount-val')?.value) || 0;
-            const discType = document.getElementById('pdv-discount-type')?.value || 'brl';
-            const total = Math.max(0, sub - (discType === 'pct' ? sub * (Math.min(100, discVal) / 100) : discVal));
+        on('pdv-cart-list', 'click', e => {
+            const btn = e.target.closest('[data-pdv-rem]');
+            if (!btn) return;
+            pdvCart = pdvCart.filter(c => c.id !== btn.getAttribute('data-pdv-rem'));
+            renderPdvCart();
+        });
+        on('btn-pdv-clear', 'click', () => { pdvCart = []; renderPdvCart(); });
+        on('btn-pdv-checkout', 'click', async () => {
+            if (pdvCart.length === 0) { showToast('Adicione itens ao carrinho.', 'error'); return; }
+            const total = renderPdvCart();
+            const cid = document.getElementById('pdv-client-select')?.value;
+            const method = document.getElementById('pdv-payment-method')?.value || 'Pix';
 
             pdvCart.forEach(item => {
-                const st = carStock.find(p => p.id === item.id);
+                const st = carStock.find(s => s.id === item.id);
                 if (st) st.qty = Math.max(0, +(st.qty - item.qty).toFixed(2));
             });
-            pdvSales.unshift({ id: 'sale_' + Date.now(), total, date: toISODate(new Date()) });
+
+            if (cid) {
+                const c = clients.find(x => x.id === cid);
+                if (c) {
+                    const newEx = {
+                        id: 'ext_pdv_' + Date.now(), day: c.day || 'Segunda', value: total,
+                        reason: `Produtos PDV (${pdvCart.map(i => `${i.qty}x ${i.name}`).join(', ')})`,
+                        paid: false, completed: true
+                    };
+                    await updateClientRecord(cid, { extraVisits: [...getClientExtraVisits(c), newEx] });
+                }
+            }
+
+            pdvSales.unshift({ id: 'sale_' + Date.now(), total, method, date: toISODate(new Date()) });
             pdvCart = [];
-            document.getElementById('pdv-discount-val').value = 0;
+            document.getElementById('pdv-discount-val').value = '0';
             persistLocalState();
             renderPdvView();
             refreshAllViews();
-            showToast(`Venda de ${formatBRL(total)} concluída e estoque baixado!`);
+            showToast(`Venda de ${formatBRL(total)} (${method}) concluída!`);
         });
 
         // 13.4 Estoque do Carro
@@ -3468,9 +3514,9 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <p class="text-xs sm:text-sm font-extrabold truncate">${escapeHTML(item.name)}</p>
-                            ${low ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 text-[10px] font-extrabold">Repor</span>' : ''}
+                            ${low ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-extrabold">Repor</span>' : ''}
                         </div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">${formatBRL(item.price)}/${item.unit} • Mín: ${item.min}${item.unit}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Preço: ${formatBRL(item.price)}/${item.unit} • Mín: ${item.min}${item.unit}</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" data-stock-delta="-1" data-stock-id="${item.id}" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1e293b] font-extrabold">-</button>
@@ -3492,9 +3538,9 @@
             }
         });
         on('btn-share-restock', 'click', () => {
-            const low = carStock.filter(s => s.qty <= s.min);
-            const list = (low.length > 0 ? low : carStock).map(s => `• ${s.name}: atual ${s.qty}${s.unit}`).join('\n');
-            window.open(`https://wa.me/?text=${encodeURIComponent(`*${companyProfile.companyName.toUpperCase()} - REPOSIÇÃO ESTOQUE*\n\n${list}`)}`, '_blank', 'noopener');
+            const lowItems = carStock.filter(s => s.qty <= s.min);
+            const listTxt = (lowItems.length > 0 ? lowItems : carStock).map(s => `• ${s.name}: atual ${s.qty}${s.unit} (mín ${s.min}${s.unit})`).join('\n');
+            window.open(`https://wa.me/?text=${encodeURIComponent(`*${companyProfile.companyName.toUpperCase()} - REPOSIÇÃO ESTOQUE*\n\n${listTxt}`)}`, '_blank', 'noopener');
         });
 
         // 13.5 Orçador Inteligente
@@ -3515,7 +3561,7 @@
             persistLocalState();
             calculateQuote();
             document.getElementById('pricing-config-panel')?.classList.add('hidden');
-            showToast('Tabela base atualizada!');
+            showToast('Valores base salvos!');
         });
 
         function calculateQuote() {
@@ -3525,39 +3571,53 @@
             const leaves = document.getElementById('quote-leaves')?.checked;
             const spa = document.getElementById('quote-spa')?.checked;
 
-            let volFactor = vol > 50000 ? 1.55 : vol > 30000 ? 1.35 : vol > 20000 ? 1.18 : 1;
-            let structFactor = 1 + (leaves ? 0.15 : 0) + (spa ? 0.15 : 0);
-            let travel = region === 'araquari' ? 10 : region === 'garuva' ? 15 : region === 'sfs' ? 20 : region === 'joinville_longe' ? 10 : 0;
-            let condFee = condition === 'verde' ? 140 : condition === 'turva' ? 60 : 0;
+            const volFactor = vol > 50000 ? 1.55 : vol > 30000 ? 1.35 : vol > 20000 ? 1.18 : 1;
+            const structFactor = 1 + (leaves ? 0.15 : 0) + (spa ? 0.15 : 0);
+            const travel = region === 'araquari' ? 10 : region === 'garuva' ? 15 : region === 'sfs' ? 20 : region === 'joinville_longe' ? 10 : 0;
+            const condFee = condition === 'verde' ? 140 : condition === 'turva' ? 60 : 0;
 
             const avulsa = Math.round((pricingConfig.baseAvulsa * volFactor * structFactor) + travel + condFee);
             const mensalSem = Math.round((pricingConfig.baseMensal * volFactor * structFactor) + (travel * 4));
             const mensalCom = mensalSem + Math.round(pricingConfig.baseProdutos * (vol / 20000));
 
-            const el = document.getElementById('quote-results-cards');
-            if (!el) return;
-            el.innerHTML = `
+            const box = document.getElementById('quote-results-cards');
+            if (!box) return;
+            box.innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div class="bg-white dark:bg-[#111827] p-3.5 rounded-2xl border border-purple-200 dark:border-purple-800/70">
-                        <p class="text-[10px] font-extrabold uppercase text-purple-700 dark:text-purple-400">1. Avulsa / Choque</p>
-                        <p class="text-xl font-extrabold mt-1">${formatBRL(avulsa)}</p>
+                    <div class="bg-white dark:bg-[#111827] p-3.5 rounded-2xl border border-purple-200 dark:border-purple-800">
+                        <p class="text-[10px] font-extrabold uppercase text-purple-600">1. Avulsa / Choque</p>
+                        <p class="text-xl font-black mt-1">${formatBRL(avulsa)}</p>
+                        <button type="button" data-conv-plan="avulsa" data-conv-prod="mattei" data-conv-val="${avulsa}" class="mt-2 w-full py-2 bg-purple-600 text-white rounded-xl text-xs font-bold">+ Virar Cliente</button>
                     </div>
-                    <div class="bg-white dark:bg-[#111827] p-3.5 rounded-2xl border border-sky-200 dark:border-sky-800/70">
-                        <p class="text-[10px] font-extrabold uppercase text-sky-700 dark:text-sky-400">2. Mensal Sem Prod.</p>
-                        <p class="text-xl font-extrabold mt-1">${formatBRL(mensalSem)}/mês</p>
+                    <div class="bg-white dark:bg-[#111827] p-3.5 rounded-2xl border border-sky-200 dark:border-sky-800">
+                        <p class="text-[10px] font-extrabold uppercase text-sky-600">2. Mensal Sem Prod.</p>
+                        <p class="text-xl font-black mt-1">${formatBRL(mensalSem)}/mês</p>
+                        <button type="button" data-conv-plan="mensal" data-conv-prod="cliente" data-conv-val="${mensalSem}" class="mt-2 w-full py-2 bg-sky-600 text-white rounded-xl text-xs font-bold">+ Virar Cliente</button>
                     </div>
-                    <div class="bg-emerald-50/70 dark:bg-emerald-950/35 p-3.5 rounded-2xl border-2 border-emerald-500/50">
-                        <p class="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-400">3. Mensal Com Prod.</p>
-                        <p class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">${formatBRL(mensalCom)}/mês</p>
+                    <div class="bg-emerald-50 dark:bg-emerald-950/35 p-3.5 rounded-2xl border-2 border-emerald-500">
+                        <p class="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300">3. Mensal Com Prod.</p>
+                        <p class="text-xl font-black text-emerald-700 dark:text-emerald-400 mt-1">${formatBRL(mensalCom)}/mês</p>
+                        <button type="button" data-conv-plan="mensal" data-conv-prod="mattei" data-conv-val="${mensalCom}" class="mt-2 w-full py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">+ Virar Cliente</button>
                     </div>
                 </div>
-                <button type="button" id="btn-send-quote-wa" class="w-full py-3.5 bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow">📲 Enviar Proposta no WhatsApp</button>`;
+                <button type="button" id="btn-send-quote-wa" class="w-full py-3 bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow">📲 Enviar Proposta no WhatsApp</button>`;
 
+            box.querySelectorAll('[data-conv-plan]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    openClientModal();
+                    selectPlanType(btn.getAttribute('data-conv-plan'));
+                    selectProductMode(btn.getAttribute('data-conv-prod'));
+                    document.getElementById('client-name').value = document.getElementById('quote-client-name')?.value || '';
+                    document.getElementById('client-phone').value = document.getElementById('quote-client-phone')?.value || '';
+                    document.getElementById('client-volume').value = vol;
+                    document.getElementById('client-price').value = btn.getAttribute('data-conv-val');
+                });
+            });
             on('btn-send-quote-wa', 'click', () => {
                 const name = document.getElementById('quote-client-name')?.value.trim() || 'Cliente';
+                const msg = `Olá *${name.split(' ')[0]}*! Orçamento *${companyProfile.companyName}* (${vol.toLocaleString('pt-BR')}L):\n• Visita Avulsa: *${formatBRL(avulsa)}*\n• Mensal Sem Produtos: *${formatBRL(mensalSem)}/mês*\n• Mensal Com Produtos: *${formatBRL(mensalCom)}/mês*`;
                 let ph = (document.getElementById('quote-client-phone')?.value || '').replace(/\D/g, '');
                 if (ph.length > 0 && ph.length <= 11) ph = '55' + ph;
-                const msg = `Olá *${name.split(' ')[0]}*! Orçamento *${companyProfile.companyName}* (${vol.toLocaleString('pt-BR')}L):\n• Avulsa: ${formatBRL(avulsa)}\n• Mensal Sem Produtos: ${formatBRL(mensalSem)}/mês\n• Mensal Com Produtos: ${formatBRL(mensalCom)}/mês`;
                 window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
             });
         }
@@ -3605,8 +3665,524 @@
         }
 
         // ---------------------------------------------------------------------
-        // 14. MODAIS CLIENTE, CONTRATO, WHATSAPP, TIMER & CONFIGURAÇÕES
+        // 13.7 Valor por Extenso + Modal de Contrato Elaborado + Modal de Recibo
         // ---------------------------------------------------------------------
+        function numberToBRLWords(amount) {
+            const val = Math.round((Number(amount) || 0) * 100);
+            if (val === 0) return 'zero reais';
+            const reais = Math.floor(val / 100);
+            const centavos = val % 100;
+            const units = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+            const teens = ['dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+            const tens = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+            const hundreds = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+
+            const below1000 = n => {
+                if (n === 0) return '';
+                if (n === 100) return 'cem';
+                const h = Math.floor(n / 100);
+                const t = Math.floor((n % 100) / 10);
+                const u = n % 10;
+                const parts = [];
+                if (h > 0) parts.push(hundreds[h]);
+                if (t === 1) parts.push(teens[u]);
+                else {
+                    if (t > 1) parts.push(tens[t]);
+                    if (u > 0) parts.push(units[u]);
+                }
+                return parts.join(' e ');
+            };
+
+            const parts = [];
+            const thousands = Math.floor(reais / 1000);
+            const rem = reais % 1000;
+            if (thousands > 0) parts.push(thousands === 1 ? 'mil' : `${below1000(thousands)} mil`);
+            if (rem > 0) parts.push(below1000(rem));
+            const reaisStr = reais > 0 ? `${parts.join(thousands > 0 && rem < 100 ? ' e ' : ' ')} ${reais === 1 ? 'real' : 'reais'}` : '';
+            const centStr = centavos > 0 ? `${below1000(centavos)} ${centavos === 1 ? 'centavo' : 'centavos'}` : '';
+            return [reaisStr, centStr].filter(Boolean).join(' e ');
+        }
+
+        function generateReceiptPNG({ company, receiptNum, clientName, amount, amountWords, reference, method, dateStr }) {
+            return new Promise(resolve => {
+                try {
+                    const scale = 2;
+                    const W = 460, H = 620;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = W * scale;
+                    canvas.height = H * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.scale(scale, scale);
+
+                    const roundRect = (x, y, w, h, r) => {
+                        ctx.beginPath();
+                        ctx.moveTo(x + r, y);
+                        ctx.arcTo(x + w, y, x + w, y + h, r);
+                        ctx.arcTo(x + w, y + h, x, y + h, r);
+                        ctx.arcTo(x, y + h, x, y, r);
+                        ctx.arcTo(x, y, x + w, y, r);
+                        ctx.closePath();
+                    };
+
+                    ctx.fillStyle = '#090d16';
+                    ctx.fillRect(0, 0, W, H);
+
+                    ctx.save();
+                    roundRect(14, 14, W - 28, H - 28, 22);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.clip();
+
+                    ctx.fillStyle = '#065f46';
+                    ctx.fillRect(14, 14, W - 28, 76);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 18px system-ui, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText((company.companyName || 'Piscinas Mattei').toUpperCase(), 32, 46);
+                    ctx.fillStyle = '#a7f3d0';
+                    ctx.font = '11px system-ui, sans-serif';
+                    ctx.fillText(`CNPJ/CPF: ${company.document} • Tel: ${company.phone}`, 32, 66);
+
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 12px monospace';
+                    ctx.fillText(receiptNum, W - 32, 46);
+                    ctx.font = '11px system-ui, sans-serif';
+                    ctx.fillText(dateStr, W - 32, 66);
+
+                    roundRect(W / 2 - 90, 108, 180, 26, 13);
+                    ctx.fillStyle = '#d1fae5';
+                    ctx.fill();
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#065f46';
+                    ctx.font = '900 11px system-ui, sans-serif';
+                    ctx.fillText('✓ PAGO / QUITADO', W / 2, 125);
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = 'bold 11px system-ui, sans-serif';
+                    ctx.fillText('VALOR RECEBIDO', W / 2, 158);
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '900 34px system-ui, sans-serif';
+                    ctx.fillText(formatBRL(amount), W / 2, 194);
+
+                    roundRect(32, 214, W - 64, 182, 14);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fill();
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#1e293b';
+                    ctx.font = '12px system-ui, sans-serif';
+                    const declaration = `Recebemos de ${clientName} a importância de ${formatBRL(amount)} (${amountWords}), referente a ${reference}, pago via ${method}.`;
+                    const words = declaration.split(' ');
+                    let line = '', curY = 242;
+                    words.forEach((w, idx) => {
+                        const test = line + w + ' ';
+                        if (ctx.measureText(test).width > W - 92 && idx > 0) {
+                            ctx.fillText(line.trim(), 46, curY);
+                            line = w + ' ';
+                            curY += 19;
+                        } else line = test;
+                    });
+                    ctx.fillText(line.trim(), 46, curY);
+
+                    ctx.fillStyle = '#065f46';
+                    ctx.font = 'bold 11px system-ui, sans-serif';
+                    ctx.fillText('Damos por este recibo plena, geral e irrevogável quitação.', 46, 376);
+
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.beginPath();
+                    ctx.moveTo(W / 2 - 110, 496);
+                    ctx.lineTo(W / 2 + 110, 496);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '900 12px system-ui, sans-serif';
+                    ctx.fillText(company.companyName || 'Piscinas Mattei', W / 2, 514);
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '10px system-ui, sans-serif';
+                    ctx.fillText(`${company.city || 'Joinville'} - SC • Assinado Digitalmente`, W / 2, 530);
+
+                    ctx.restore();
+                    canvas.toBlob(blob => resolve(blob), 'image/png');
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function openClientContractModal(clientId) {
+            const c = clients.find(x => x.id === clientId);
+            if (!c) return;
+            const todayStr = new Date().toLocaleDateString('pt-BR');
+            const isMensal = isClientMensal(c);
+            const isClientProd = isClientProductsMode(c);
+            const cityLabel = `${companyProfile.city || 'Joinville'} - SC`;
+            const card = document.getElementById('contract-card');
+            if (!card) return;
+
+            card.innerHTML = `
+                <div class="bg-[#0c4a6e] text-white p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-black text-sm truncate">📄 Contrato de Prestação de Serviços</div>
+                        <div class="text-[10px] text-pool-100 truncate">${escapeHTML(companyProfile.companyName)} • ${escapeHTML(cityLabel)}</div>
+                    </div>
+                    <button type="button" data-close-modal="contract-modal" onclick="window.closeModal && window.closeModal('contract-modal')" class="shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+                </div>
+
+                <div class="p-5 space-y-3.5 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">CPF / RG do Contratante (Opcional)</label>
+                            <input type="text" id="contract-client-doc" value="${escapeHTML(c.cpf || '')}" placeholder="000.000.000-00" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-bold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">Cláusula Adicional / Obs. (Opcional)</label>
+                            <input type="text" id="contract-extra-notes" value="${escapeHTML(c.notes || '')}" placeholder="Ex: Acesso portão lateral, pet preso..." class="w-full px-3 py-2 bg-slate-100 rounded-xl text-slate-900">
+                        </div>
+                    </div>
+
+                    <div id="printable-area" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-[11px] text-slate-800 space-y-2.5 leading-relaxed max-h-72 overflow-y-auto">
+                        <div class="border-b border-slate-300 pb-2 flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-black text-xs uppercase text-pool-900">CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE LIMPEZA E MANUTENÇÃO DE PISCINA</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">${escapeHTML(cityLabel)} • ${todayStr}</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1">
+                            <div><strong>CONTRATADA:</strong> ${escapeHTML(companyProfile.companyName)}, inscrita no CNPJ/CPF sob nº ${escapeHTML(companyProfile.document)}, Telefone/WhatsApp ${escapeHTML(companyProfile.phone)}, com sede em ${escapeHTML(cityLabel)}.</div>
+                            <div><strong>CONTRATANTE:</strong> ${escapeHTML(c.name)}<span id="contract-doc-preview">${c.cpf ? `, CPF/RG nº ${escapeHTML(c.cpf)}` : ''}</span>, Telefone/WhatsApp ${escapeHTML(c.phone || 'não informado')}, residente em ${escapeHTML(c.address || 'endereço não informado')}.</div>
+                        </div>
+
+                        <p><strong>Cláusula 1ª — Do Objeto e Especificações Técnicas:</strong> O presente contrato tem por objeto a prestação de serviços técnicos de limpeza e tratamento químico da piscina localizada no endereço do CONTRATANTE, com capacidade aproximada de <strong>${c.volume ? Number(c.volume).toLocaleString('pt-BR') + ' litros' : 'volume padrão'}</strong>, revestimento em <strong>${escapeHTML(c.surface || 'Azulejo / Pastilha')}</strong>, sistema de tratamento <strong>${escapeHTML(c.system || 'Cloro Convencional')}</strong>, com visitas semanais fixas às <strong>${escapeHTML(c.day || 'Segunda')}s-feiras</strong>.</p>
+
+                        <p><strong>Cláusula 2ª — Dos Serviços Inclusos na Rotina Semanal:</strong> Cada visita técnica compreende: peneiração da superfície, aspiração do fundo, escovação de paredes e bordas, limpeza de pré-filtro e skimmer, retrolavagem do filtro quando necessário, além da medição e balanceamento de pH e Cloro Livre.</p>
+
+                        <p><strong>Cláusula 3ª — Do Fornecimento de Produtos Químicos:</strong> ${isClientProd
+                            ? 'A presente contratação refere-se exclusivamente à <strong>mão de obra técnica (Produtos do Cliente)</strong>, obrigando-se o CONTRATANTE a manter os produtos químicos necessários devidamente estocados e disponíveis no local da piscina.'
+                            : 'Os <strong>produtos químicos de manutenção de rotina estão inclusos</strong> e serão fornecidos pela CONTRATADA, excetuando-se tratamentos de choque para recuperação inicial de água verde/abandonada ou reparos mecânicos/hidráulicos, que serão orçados à parte mediante aprovação.'}</p>
+
+                        <p><strong>Cláusula 4ª — Do Valor, Forma de Pagamento e Reajuste:</strong> Pelos serviços ora contratados, o CONTRATANTE pagará à CONTRATADA o valor de <strong>${formatBRL(c.price)}</strong>${isMensal ? ` mensais, com vencimento todo <strong>dia ${c.dueDay || 10}</strong>` : ' pela visita avulsa'}, via Pix através da chave <strong>${escapeHTML(companyProfile.pixKey)}</strong>. O valor mensal poderá sofrer reajuste anual conforme variação dos insumos químicos e custos operacionais.</p>
+
+                        <p><strong>Cláusula 5ª — Do Acesso, Energia, Água e Dias de Chuva/Feriado:</strong> O CONTRATANTE compromete-se a garantir acesso livre e seguro à área da piscina, mantendo motobomba, filtro, energia elétrica e abastecimento de água em pleno funcionamento. Em caso de chuvas fortes, tempestades elétricas ou feriados nacionais, a visita poderá ser reagendada pela CONTRATADA sem prejuízo à qualidade da água.</p>
+
+                        <p><strong>Cláusula 6ª — Da Vigência e Rescisão:</strong> O presente contrato vigorará por prazo indeterminado a partir de ${todayStr}, podendo ser rescindido por qualquer das partes mediante aviso prévio mínimo de <strong>15 (quinze) dias</strong>, sem incidência de multa rescisória.</p>
+
+                        <p id="contract-notes-preview" class="${c.notes ? '' : 'hidden'}"><strong>Observações Específicas:</strong> ${escapeHTML(c.notes || '')}</p>
+
+                        <div class="grid grid-cols-2 gap-4 pt-4 text-center">
+                            <div>
+                                <div class="border-t border-slate-400 pt-1 font-bold text-[10px]">${escapeHTML(companyProfile.companyName)}</div>
+                                <div class="text-[9px] text-slate-500">CONTRATADA</div>
+                            </div>
+                            <div>
+                                <div id="contract-sig-img-box" class="h-8 flex items-end justify-center"></div>
+                                <div class="border-t border-slate-400 pt-1 font-bold text-[10px]">${escapeHTML(c.name)}</div>
+                                <div class="text-[9px] text-slate-500">CONTRATANTE</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assinatura Digital Opcional do Contratante -->
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-bold text-slate-700">✍️ Assinatura Digital do Contratante (Opcional)</label>
+                            <button type="button" id="btn-clear-contract-sig" class="text-[11px] font-bold text-rose-600 hover:underline">Limpar</button>
+                        </div>
+                        <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden touch-none">
+                            <canvas id="contract-sig-canvas" width="440" height="84" class="w-full h-20 block cursor-crosshair"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <button type="button" id="btn-share-contract-wa" class="w-full py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-black text-xs rounded-xl shadow">📲 Enviar Contrato Completo no WhatsApp</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="window.print()" class="py-2.5 bg-slate-900 text-white font-extrabold text-xs rounded-xl">🖨️ Imprimir / Salvar PDF</button>
+                            <button type="button" data-close-modal="contract-modal" onclick="window.closeModal && window.closeModal('contract-modal')" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl">Fechar</button>
+                        </div>
+                    </div>
+                </div>`;
+
+            openModal('contract-modal');
+
+            on('contract-client-doc', 'input', e => {
+                const v = e.target.value.trim();
+                const el = document.getElementById('contract-doc-preview');
+                if (el) el.textContent = v ? `, CPF/RG nº ${v}` : '';
+            });
+            on('contract-extra-notes', 'input', e => {
+                const v = e.target.value.trim();
+                const el = document.getElementById('contract-notes-preview');
+                if (el) {
+                    el.classList.toggle('hidden', !v);
+                    el.innerHTML = `<strong>Observações Específicas:</strong> ${escapeHTML(v)}`;
+                }
+            });
+
+            const sigCanvas = document.getElementById('contract-sig-canvas');
+            if (sigCanvas) {
+                const ctx = sigCanvas.getContext('2d');
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#0c4a6e';
+                let drawing = false;
+                const syncSigPreview = () => {
+                    const box = document.getElementById('contract-sig-img-box');
+                    if (box) box.innerHTML = `<img src="${sigCanvas.toDataURL('image/png')}" alt="Assinatura" class="h-8 mx-auto">`;
+                };
+                const getPos = ev => {
+                    const rect = sigCanvas.getBoundingClientRect();
+                    const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                    const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                    return { x: ((cx - rect.left) / rect.width) * sigCanvas.width, y: ((cy - rect.top) / rect.height) * sigCanvas.height };
+                };
+                sigCanvas.addEventListener('mousedown', ev => { drawing = true; const p = getPos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+                sigCanvas.addEventListener('mousemove', ev => { if (!drawing) return; const p = getPos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+                sigCanvas.addEventListener('mouseup', () => { drawing = false; syncSigPreview(); });
+                sigCanvas.addEventListener('touchstart', ev => { drawing = true; const p = getPos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: true });
+                sigCanvas.addEventListener('touchmove', ev => { if (!drawing) return; ev.preventDefault(); const p = getPos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+                sigCanvas.addEventListener('touchend', () => { drawing = false; syncSigPreview(); });
+                on('btn-clear-contract-sig', 'click', () => {
+                    ctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+                    const box = document.getElementById('contract-sig-img-box');
+                    if (box) box.innerHTML = '';
+                });
+            }
+
+            on('btn-share-contract-wa', 'click', () => {
+                const docVal = document.getElementById('contract-client-doc')?.value.trim() || '';
+                const obsVal = document.getElementById('contract-extra-notes')?.value.trim() || '';
+                if (docVal !== (c.cpf || '')) updateClientRecord(c.id, { cpf: docVal });
+
+                const clausulaProdutos = isClientProd
+                    ? 'Modalidade *Somente Mão de Obra (Produtos do Cliente)*. O Contratante manterá os produtos químicos necessários disponíveis no local.'
+                    : '*Produtos químicos de manutenção de rotina inclusos* pela Contratada (exceto choque inicial de recuperação de água verde/abandonada ou reparos mecânicos).';
+
+                const fullText =
+                    `*CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE LIMPEZA E MANUTENÇÃO DE PISCINA*\n` +
+                    `_${cityLabel} • ${todayStr}_\n\n` +
+                    `*CONTRATADA:* ${companyProfile.companyName} (CNPJ/CPF: ${companyProfile.document} • Tel: ${companyProfile.phone})\n` +
+                    `*CONTRATANTE:* ${c.name}${docVal ? ` (CPF/RG: ${docVal})` : ''}\n` +
+                    `*ENDEREÇO:* ${c.address || 'Não informado'}\n\n` +
+                    `*Cláusula 1ª — Objeto:* Tratamento semanal da piscina (${c.volume ? Number(c.volume).toLocaleString('pt-BR') + 'L' : 'padrão'}, ${c.surface || 'Azulejo'}, sistema ${c.system || 'Cloro'}) às *${c.day || 'Segunda'}s-feiras*.\n\n` +
+                    `*Cláusula 2ª — Rotina Inclusa:* Peneiração da superfície, aspiração do fundo, escovação de paredes e bordas, limpeza de pré-filtro/skimmer, retrolavagem do filtro quando necessário e balanceamento de pH e Cloro.\n\n` +
+                    `*Cláusula 3ª — Produtos Químicos:* ${clausulaProdutos}\n\n` +
+                    `*Cláusula 4ª — Valor e Pagamento:* *${formatBRL(c.price)}*${isMensal ? `/mês, vencimento todo *dia ${c.dueDay || 10}*` : ' (visita avulsa)'}, via Pix (${companyProfile.pixKey}). Reajuste anual conforme insumos.\n\n` +
+                    `*Cláusula 5ª — Acesso e Clima:* Acesso livre/seguro e bomba/filtro funcionando. Chuvas fortes ou feriados permitem reagendamento.\n\n` +
+                    `*Cláusula 6ª — Vigência e Rescisão:* Prazo indeterminado, rescisão mediante aviso prévio de 15 dias sem multa.\n` +
+                    (obsVal ? `\n*Obs.:* ${obsVal}\n` : '') +
+                    `\n✅ _Responda *"DE ACORDO"* para confirmar o aceite deste contrato._`;
+
+                let ph = (c.phone || '').replace(/\D/g, '');
+                if (ph.length > 0 && ph.length <= 11) ph = '55' + ph;
+                window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(fullText)}` : `https://wa.me/?text=${encodeURIComponent(fullText)}`, '_blank', 'noopener');
+            });
+        }
+
+        function openReceiptModal(clientId, customAmount = null, customRef = null) {
+            const c = clients.find(x => x.id === clientId);
+            if (!c) return;
+            const year = new Date().getFullYear();
+            const seq = (parseInt(localStorage.getItem('pm_receipt_seq') || '0', 10) + 1);
+            localStorage.setItem('pm_receipt_seq', String(seq));
+            const receiptNum = `#REC-${year}-${String(seq).padStart(4, '0')}`;
+            const todayStr = new Date().toLocaleDateString('pt-BR');
+            const monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            const capitalizedMonth = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
+            const defaultAmount = customAmount !== null ? (parseFloat(customAmount) || 0) : (parseFloat(c.price) || 0);
+            const defaultRef = customRef || (isClientMensal(c)
+                ? `Manutenção Semanal de Piscina - ${capitalizedMonth}`
+                : 'Visita Avulsa / Tratamento Técnico de Piscina');
+
+            const card = document.getElementById('receipt-card');
+            if (!card) return;
+
+            card.innerHTML = `
+                <div class="bg-[#065f46] text-white p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-black text-sm truncate">🧾 Recibo de Pagamento</div>
+                        <div class="text-[10px] text-emerald-100 truncate">${escapeHTML(companyProfile.companyName)} • ${receiptNum}</div>
+                    </div>
+                    <button type="button" data-close-modal="receipt-modal" onclick="window.closeModal && window.closeModal('receipt-modal')" class="shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+                </div>
+
+                <div class="p-5 space-y-3 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">Número do Recibo</label>
+                            <input type="text" id="rec-num-input" value="${receiptNum}" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-mono font-bold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">Valor (R$)</label>
+                            <input type="number" step="0.01" id="rec-val-input" value="${defaultAmount}" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-black text-slate-900">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">Forma de Pagamento</label>
+                            <select id="rec-method-input" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-bold text-slate-900">
+                                <option value="Pix">Pix</option>
+                                <option value="Dinheiro">Dinheiro</option>
+                                <option value="Transferência">Transferência</option>
+                                <option value="Cartão">Cartão</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">Data do Pagamento</label>
+                            <input type="text" id="rec-date-input" value="${todayStr}" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-bold text-slate-900">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-0.5">Referente a</label>
+                            <input type="text" id="rec-ref-input" value="${escapeHTML(defaultRef)}" class="w-full px-3 py-2 bg-slate-100 rounded-xl font-bold text-slate-900">
+                        </div>
+                    </div>
+
+                    <!-- Cartão Visual do Recibo Oficial -->
+                    <div id="printable-area" class="bg-white border-2 border-emerald-600/30 rounded-2xl overflow-hidden shadow-sm">
+                        <div class="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-black text-sm uppercase">${escapeHTML(companyProfile.companyName)}</div>
+                                <div class="text-[10px] text-emerald-100">CNPJ/CPF: ${escapeHTML(companyProfile.document)} • Tel: ${escapeHTML(companyProfile.phone)}</div>
+                                <div class="text-[10px] text-emerald-200">Pix: ${escapeHTML(companyProfile.pixKey)}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div id="rec-prev-num" class="font-mono font-black text-xs">${receiptNum}</div>
+                                <div id="rec-prev-date" class="text-[10px] text-emerald-100">${todayStr}</div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-2.5 text-slate-800">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] uppercase">✓ PAGO / QUITADO</span>
+                                <span id="rec-prev-val" class="text-xl font-black text-emerald-800">${formatBRL(defaultAmount)}</span>
+                            </div>
+
+                            <p id="rec-prev-text" class="bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed text-[11px]">
+                                Recebemos de <strong>${escapeHTML(c.name)}</strong> a importância de <strong>${formatBRL(defaultAmount)}</strong> (<em>${numberToBRLWords(defaultAmount)}</em>), referente a <strong>${escapeHTML(defaultRef)}</strong>, pago via <strong>Pix</strong>, dando plena, geral e irrevogável quitação.
+                            </p>
+
+                            <div class="pt-3 text-center">
+                                <div class="w-44 mx-auto border-t border-slate-400 pt-1 text-[10px] font-bold text-slate-600">
+                                    ${escapeHTML(companyProfile.companyName)} • ${escapeHTML(companyProfile.city || 'Joinville')} - SC
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <button type="button" id="btn-rec-send-wa" class="w-full py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-black text-xs rounded-xl shadow">📲 Enviar Recibo no WhatsApp (Imagem PNG + Texto)</button>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="btn-rec-download-png" class="py-2.5 bg-teal-700 text-white font-extrabold text-[11px] rounded-xl">🖼️ Baixar PNG</button>
+                            <button type="button" onclick="window.print()" class="py-2.5 bg-slate-900 text-white font-extrabold text-[11px] rounded-xl">🖨️ Imprimir/PDF</button>
+                            <button type="button" data-close-modal="receipt-modal" onclick="window.closeModal && window.closeModal('receipt-modal')" class="py-2.5 bg-slate-100 text-slate-700 font-extrabold text-[11px] rounded-xl">Fechar</button>
+                        </div>
+                    </div>
+                </div>`;
+
+            openModal('receipt-modal');
+
+            const syncReceipt = () => {
+                const num = document.getElementById('rec-num-input')?.value.trim() || receiptNum;
+                const val = parseFloat(document.getElementById('rec-val-input')?.value) || 0;
+                const method = document.getElementById('rec-method-input')?.value || 'Pix';
+                const dateS = document.getElementById('rec-date-input')?.value.trim() || todayStr;
+                const ref = document.getElementById('rec-ref-input')?.value.trim() || defaultRef;
+
+                document.getElementById('rec-prev-num').textContent = num;
+                document.getElementById('rec-prev-date').textContent = dateS;
+                document.getElementById('rec-prev-val').textContent = formatBRL(val);
+                document.getElementById('rec-prev-text').innerHTML =
+                    `Recebemos de <strong>${escapeHTML(c.name)}</strong> a importância de <strong>${formatBRL(val)}</strong> (<em>${numberToBRLWords(val)}</em>), referente a <strong>${escapeHTML(ref)}</strong>, pago via <strong>${escapeHTML(method)}</strong>, dando plena, geral e irrevogável quitação.`;
+            };
+
+            ['rec-num-input', 'rec-val-input', 'rec-method-input', 'rec-date-input', 'rec-ref-input'].forEach(id => {
+                on(id, 'input', syncReceipt);
+                on(id, 'change', syncReceipt);
+            });
+
+            const getPayload = () => {
+                const val = parseFloat(document.getElementById('rec-val-input')?.value) || 0;
+                return {
+                    company: companyProfile,
+                    receiptNum: document.getElementById('rec-num-input')?.value.trim() || receiptNum,
+                    clientName: c.name,
+                    amount: val,
+                    amountWords: numberToBRLWords(val),
+                    reference: document.getElementById('rec-ref-input')?.value.trim() || defaultRef,
+                    method: document.getElementById('rec-method-input')?.value || 'Pix',
+                    dateStr: document.getElementById('rec-date-input')?.value.trim() || todayStr
+                };
+            };
+
+            on('btn-rec-download-png', 'click', async () => {
+                const p = getPayload();
+                const blob = await generateReceiptPNG(p);
+                if (!blob) return;
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `Recibo_${c.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+                a.click();
+                showToast('Recibo PNG baixado!');
+            });
+
+            on('btn-rec-send-wa', 'click', async () => {
+                const p = getPayload();
+                const msg =
+                    `*RECIBO DE PAGAMENTO (${p.receiptNum})*\n` +
+                    `*${companyProfile.companyName.toUpperCase()}*\n\n` +
+                    `✅ *Status:* PAGO / QUITADO\n` +
+                    `👤 *Cliente:* ${p.clientName}\n` +
+                    `💰 *Valor:* *${formatBRL(p.amount)}* (${p.amountWords})\n` +
+                    `📋 *Referente a:* ${p.reference}\n` +
+                    `💳 *Forma:* ${p.method}\n` +
+                    `📅 *Data:* ${p.dateStr}\n\n` +
+                    `Obrigado pela parceria! 🏊‍♂️✨`;
+
+                let ph = (c.phone || '').replace(/\D/g, '');
+                if (ph.length > 0 && ph.length <= 11) ph = '55' + ph;
+
+                try {
+                    const blob = await generateReceiptPNG(p);
+                    if (blob && navigator.share && navigator.canShare) {
+                        const file = new File([blob], `Recibo_${c.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`, { type: 'image/png' });
+                        if (navigator.canShare({ files: [file] })) {
+                            await navigator.share({ title: `Recibo ${p.receiptNum}`, text: msg, files: [file] });
+                            return;
+                        }
+                    }
+                    if (blob) {
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `Recibo_${c.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+                        a.click();
+                    }
+                } catch (e) {}
+
+                window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 14. MODAIS DE CLIENTE, WHATSAPP, TIMER & CONFIGURAÇÕES
+        // ---------------------------------------------------------------------
+        function selectPlanType(type) {
+            const norm = type === 'avulsa' ? 'avulsa' : 'mensal';
+            document.getElementById('client-plan-type').value = norm;
+            const btnM = document.getElementById('btn-plan-mensal');
+            const btnA = document.getElementById('btn-plan-avulsa');
+            document.getElementById('due-day-wrapper')?.classList.toggle('hidden', norm !== 'mensal');
+            if (norm === 'mensal') {
+                btnM.className = 'p-3 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 text-pool-900 dark:text-pool-200 text-left transition';
+                btnA.className = 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1e293b]/70 text-slate-700 dark:text-slate-300 text-left transition';
+            } else {
+                btnA.className = 'p-3 rounded-xl border-2 border-purple-600 bg-purple-50 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 text-left transition';
+                btnM.className = 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1e293b]/70 text-slate-700 dark:text-slate-300 text-left transition';
+            }
+        }
+
         let editingHomeStockMap = {};
         function renderClientHomeStockEditor() {
             const container = document.getElementById('client-home-stock-editor');
@@ -3616,12 +4192,16 @@
                 const checked = Boolean(entry);
                 const qty = checked ? entry.qty : item.defaultQty;
                 return `
-                <div class="p-2 rounded-xl border ${checked ? 'border-teal-400 bg-white dark:bg-[#0f172a]' : 'border-slate-200 dark:border-[#334155]'} flex items-center justify-between gap-2">
-                    <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-                        <input type="checkbox" data-home-stock-chk="${item.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-teal-600">
+                <div class="p-2.5 rounded-xl border ${checked ? 'border-teal-400 dark:border-teal-700 bg-white dark:bg-[#0f172a]' : 'border-slate-200 dark:border-[#334155]'} flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+                        <input type="checkbox" data-home-stock-chk="${item.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-teal-600 rounded">
                         <span class="text-xs font-bold truncate">${escapeHTML(item.name)}</span>
                     </label>
-                    ${checked ? `<div class="flex items-center gap-1"><button type="button" data-home-stock-delta="-${item.step}" data-home-stock-id="${item.id}" class="w-6 h-6 rounded bg-slate-200 dark:bg-[#1e293b] font-black text-xs">-</button><span class="w-12 text-center text-xs font-extrabold">${qty}${item.unit}</span><button type="button" data-home-stock-delta="${item.step}" data-home-stock-id="${item.id}" class="w-6 h-6 rounded bg-teal-600 text-white font-black text-xs">+</button></div>` : ''}
+                    ${checked ? `<div class="flex items-center gap-1">
+                        <button type="button" data-home-stock-delta="-${item.step}" data-home-stock-id="${item.id}" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1e293b] font-extrabold text-xs">-</button>
+                        <span class="w-14 text-center text-xs font-extrabold">${qty} ${item.unit}</span>
+                        <button type="button" data-home-stock-delta="${item.step}" data-home-stock-id="${item.id}" class="w-7 h-7 rounded-lg bg-teal-600 text-white font-extrabold text-xs">+</button>
+                    </div>` : `<span class="text-[10px] text-slate-400">Não tem</span>`}
                 </div>`;
             }).join('');
         }
@@ -3646,25 +4226,21 @@
             }
         });
 
-        function selectPlanType(type) {
-            const norm = type === 'avulsa' ? 'avulsa' : 'mensal';
-            document.getElementById('client-plan-type').value = norm;
-            document.getElementById('due-day-wrapper')?.classList.toggle('hidden', norm !== 'mensal');
-            document.getElementById('btn-plan-mensal').className = norm === 'mensal' ? 'p-3 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 text-pool-900 dark:text-pool-200 text-left' : 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] text-left';
-            document.getElementById('btn-plan-avulsa').className = norm === 'avulsa' ? 'p-3 rounded-xl border-2 border-purple-600 bg-purple-50 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 text-left' : 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] text-left';
-        }
         function selectProductMode(mode) {
             const norm = mode === 'cliente' ? 'cliente' : 'mattei';
             document.getElementById('client-product-mode').value = norm;
+            const btnM = document.getElementById('btn-prod-mattei');
+            const btnC = document.getElementById('btn-prod-cliente');
             document.getElementById('client-home-stock-wrapper')?.classList.toggle('hidden', norm !== 'cliente');
-            document.getElementById('btn-prod-mattei').className = norm === 'mattei' ? 'p-3 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 text-pool-900 dark:text-pool-200 text-left' : 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] text-left';
-            document.getElementById('btn-prod-cliente').className = norm === 'cliente' ? 'p-3 rounded-xl border-2 border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 text-left' : 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] text-left';
-            if (norm === 'cliente') renderClientHomeStockEditor();
+            if (norm === 'mattei') {
+                btnM.className = 'p-3 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 text-pool-900 dark:text-pool-200 text-left transition';
+                btnC.className = 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1e293b]/70 text-slate-700 dark:text-slate-300 text-left transition';
+            } else {
+                btnC.className = 'p-3 rounded-xl border-2 border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 text-left transition';
+                btnM.className = 'p-3 rounded-xl border-2 border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1e293b]/70 text-slate-700 dark:text-slate-300 text-left transition';
+                renderClientHomeStockEditor();
+            }
         }
-        on('btn-plan-mensal', 'click', () => selectPlanType('mensal'));
-        on('btn-plan-avulsa', 'click', () => selectPlanType('avulsa'));
-        on('btn-prod-mattei', 'click', () => selectProductMode('mattei'));
-        on('btn-prod-cliente', 'click', () => selectProductMode('cliente'));
 
         function openClientModal(id = null) {
             document.getElementById('client-form')?.reset();
@@ -3699,12 +4275,18 @@
             }
             openModal('client-modal');
         }
+
         on('btn-new-client-top', 'click', () => openClientModal());
+        on('btn-plan-mensal', 'click', () => selectPlanType('mensal'));
+        on('btn-plan-avulsa', 'click', () => selectPlanType('avulsa'));
+        on('btn-prod-mattei', 'click', () => selectProductMode('mattei'));
+        on('btn-prod-cliente', 'click', () => selectProductMode('cliente'));
         on('client-phone', 'input', e => {
             let v = e.target.value.replace(/\D/g, '').slice(0, 11);
             if (v.length > 6) e.target.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
             else if (v.length > 2) e.target.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
         });
+
         on('client-form', 'submit', async e => {
             e.preventDefault();
             const id = document.getElementById('client-id').value;
@@ -3728,13 +4310,10 @@
             };
             closeModal('client-modal');
             if (id) { await updateClientRecord(id, data); showToast('Cliente atualizado!'); }
-            else {
-                data.completed = false; data.extraVisits = []; data.annualMonths = Array(12).fill('na');
-                data.annualMonths[new Date().getMonth()] = paid ? 'paid' : 'overdue';
-                await createClientRecord(data); showToast('Cliente cadastrado!');
-            }
+            else { data.completed = false; data.extraVisits = []; await createClientRecord(data); showToast('Cliente cadastrado!'); }
         });
 
+        // WhatsApp Modal
         let currentWaClient = null;
         function openWhatsAppModal(id, tpl = 'aviso') {
             const c = clients.find(x => x.id === id);
@@ -3752,6 +4331,12 @@
             document.getElementById('wa-message-text').value = raw.replace(/\{nome\}/gi, first).replace(/\{valor\}/gi, formatBRL(currentWaClient.price));
         }
         document.querySelectorAll('[data-wa-tpl]').forEach(b => b.addEventListener('click', () => setWaTpl(b.getAttribute('data-wa-tpl'))));
+        on('btn-open-pix-from-wa', 'click', () => {
+            if (!currentWaClient) return;
+            const cid = currentWaClient.id;
+            closeModal('whatsapp-modal');
+            openPixInvoiceModal(cid);
+        });
         on('btn-send-whatsapp-now', 'click', () => {
             if (!currentWaClient) return;
             let ph = (currentWaClient.phone || '').replace(/\D/g, '');
@@ -3760,38 +4345,6 @@
             window.open(txt ? `https://wa.me/${ph}?text=${encodeURIComponent(txt)}` : `https://wa.me/${ph}`, '_blank', 'noopener');
             closeModal('whatsapp-modal');
         });
-        on('btn-open-pix-from-wa', 'click', () => {
-            if (!currentWaClient) return;
-            const cid = currentWaClient.id;
-            closeModal('whatsapp-modal');
-            openPixInvoiceModal(cid);
-        });
-
-        function openClientContractModal(clientId) {
-            const c = clients.find(x => x.id === clientId);
-            if (!c) return;
-            const card = document.getElementById('client-doc-card');
-            card.innerHTML = `
-                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                    <h3 class="font-black text-base">Contrato de Prestação de Serviço</h3>
-                    <button type="button" data-close-modal="client-doc-modal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
-                </div>
-                <div id="printable-area" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-2 leading-relaxed">
-                    <div class="font-black uppercase text-pool-900">${escapeHTML(companyProfile.companyName)} • ${escapeHTML(companyProfile.document)}</div>
-                    <p><strong>CONTRATANTE:</strong> ${escapeHTML(c.name)}, residente em ${escapeHTML(c.address || '')}.</p>
-                    <p><strong>SERVIÇO:</strong> Manutenção semanal de piscina (${c.volume ? Number(c.volume).toLocaleString('pt-BR') + 'L' : 'padrão'}) às <strong>${escapeHTML(c.day || 'Segunda')}s</strong> (${isClientProductsMode(c) ? 'Produtos fornecidos pelo cliente' : 'Produtos inclusos'}).</p>
-                    <p><strong>VALOR:</strong> ${formatBRL(c.price)} mensais com vencimento todo dia ${c.dueDay || '10'}.</p>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" id="btn-share-contract-wa" class="py-3 bg-[#25D366] text-white font-black text-xs rounded-xl">📲 Enviar WhatsApp</button>
-                    <button type="button" onclick="window.print()" class="py-3 bg-slate-900 text-white font-black text-xs rounded-xl">🖨️ Imprimir / PDF</button>
-                </div>`;
-            openModal('client-doc-modal');
-            on('btn-share-contract-wa', 'click', () => {
-                const msg = `*CONTRATO ${companyProfile.companyName.toUpperCase()}*\nCliente: ${c.name}\nDia: ${c.day} • Valor: ${formatBRL(c.price)}/mês (venc. dia ${c.dueDay || '10'})`;
-                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-            });
-        }
 
         // Timer de Recirculação
         let timerSeconds = 0, timerInterval = null;
@@ -3946,6 +4499,10 @@
                 openWhatsAppModal(id, 'cobranca');
             } else if (act === 'open-pix-invoice') {
                 openPixInvoiceModal(id);
+            } else if (act === 'open-receipt') {
+                const recAmt = btn.getAttribute('data-rec-amount');
+                const recRef = btn.getAttribute('data-rec-ref');
+                openReceiptModal(id, recAmt, recRef);
             } else if (act === 'open-contract') {
                 openClientContractModal(id);
             } else if (act === 'open-extra') {
