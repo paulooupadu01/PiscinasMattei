@@ -398,6 +398,12 @@
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 transition-colors duration-200">
 
+    <!-- BANNER DE DIAGNÓSTICO DE ERRO (OCULTO POR PADRÃO) -->
+    <div id="fatal-error-banner" class="hidden fixed top-0 left-0 right-0 z-50 bg-rose-600 text-white p-3 text-xs font-bold flex items-center justify-between gap-2 shadow-lg">
+        <span id="fatal-error-msg" class="truncate">Erro detectado.</span>
+        <button type="button" id="btn-reset-corrupted-cache" class="px-2.5 py-1 rounded-lg bg-white text-rose-700 font-black shrink-0">Limpar Cache</button>
+    </div>
+
     <!-- 1. TELA DE ACESSO / LOGIN -->
     <div id="login-screen" class="fixed inset-0 z-40 overflow-y-auto bg-gradient-to-br from-pool-900 via-pool-700 to-cyan-600 flex items-center justify-center p-4">
         <div class="w-full max-w-sm bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-white/20 dark:border-[#1e293b] p-6 space-y-5">
@@ -1536,6 +1542,15 @@
 
     <!-- SCRIPT PRINCIPAL SÍNCRONO AUTÔNOMO -->
     <script>
+    window.onerror = function(msg) {
+        var b = document.getElementById('fatal-error-banner');
+        var m = document.getElementById('fatal-error-msg');
+        if (b && m) {
+            m.textContent = 'Aviso: ' + msg;
+            b.classList.remove('hidden');
+        }
+    };
+
     (function() {
         'use strict';
 
@@ -1548,10 +1563,31 @@
             remove: function(k) { try { localStorage.removeItem(k); } catch (e) {} }
         };
 
-        function safeParseJSON(key, fallback) {
+        var resetCacheBtn = document.getElementById('btn-reset-corrupted-cache');
+        if (resetCacheBtn) {
+            resetCacheBtn.addEventListener('click', function() {
+                try { localStorage.clear(); } catch (e) {}
+                window.location.reload();
+            });
+        }
+
+        function safeParseObj(key, fallback) {
             try {
                 var raw = store.get(key);
-                return raw ? JSON.parse(raw) : fallback;
+                if (!raw) return fallback;
+                var parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeParseArr(key, fallback) {
+            try {
+                var raw = store.get(key);
+                if (!raw) return fallback;
+                var parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : fallback;
             } catch (e) {
                 return fallback;
             }
@@ -1746,16 +1782,16 @@
         ];
 
         var isLocalMode = store.get('pm_local_mode') === 'true';
-        var cloudSession = safeParseJSON('pm_cloud_session', null);
+        var cloudSession = safeParseObj('pm_cloud_session', null);
         var helperMode = false;
-        var companyProfile = Object.assign({}, DEFAULT_COMPANY, safeParseJSON('pm_company_v1', {}));
-        var pricingConfig = Object.assign({}, DEFAULT_PRICING, safeParseJSON('pm_pricing_v1', {}));
-        var clients = safeParseJSON('pm_clients_v1', null) || DEMO_CLIENTS;
-        var finHistory = safeParseJSON('pm_fin_history_v1', []);
-        var carStock = safeParseJSON('pm_stock_v1', null) || DEFAULT_STOCK;
-        var extraTransactions = safeParseJSON('pm_extra_tx_v1', []);
-        var pdvSales = safeParseJSON('pm_pdv_sales_v1', []);
-        var diagHistory = safeParseJSON('pm_diag_history_v1', []);
+        var companyProfile = Object.assign({}, DEFAULT_COMPANY, safeParseObj('pm_company_v1', {}));
+        var pricingConfig = Object.assign({}, DEFAULT_PRICING, safeParseObj('pm_pricing_v1', {}));
+        var clients = safeParseArr('pm_clients_v1', DEMO_CLIENTS);
+        var finHistory = safeParseArr('pm_fin_history_v1', []);
+        var carStock = safeParseArr('pm_stock_v1', DEFAULT_STOCK);
+        var extraTransactions = safeParseArr('pm_extra_tx_v1', []);
+        var pdvSales = safeParseArr('pm_pdv_sales_v1', []);
+        var diagHistory = safeParseArr('pm_diag_history_v1', []);
         var receiptSeq = parseInt(store.get('pm_receipt_seq_v1') || '104', 10) || 104;
 
         function persistLocalState() {
@@ -1792,8 +1828,8 @@
             return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
         function formatDateBR(isoStr) {
-            if (!isoStr || isoStr.indexOf('-') === -1) return isoStr || '';
-            var parts = isoStr.split('-');
+            if (!isoStr || String(isoStr).indexOf('-') === -1) return isoStr || '';
+            var parts = String(isoStr).split('-');
             return parts[2] + '/' + parts[1] + '/' + parts[0];
         }
         function isClientMensal(c) { return (c.planType || 'mensal').toLowerCase() !== 'avulsa'; }
@@ -2054,7 +2090,7 @@
         }
 
         function pushPortalDocREST(token, payload) {
-            if (!cloudSession || !cloudSession.idToken || !navigator.onLine) return Promise.resolve(false);
+            if (!cloudSession || !cloudSession.idToken || !navigator.onLine || typeof fetch !== 'function') return Promise.resolve(false);
             var url = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/portais_clientes/' + encodeURIComponent(token);
             var body = JSON.stringify({ fields: toFirestoreValue(payload).mapValue.fields });
             return fetch(url, {
@@ -2185,15 +2221,20 @@
             });
         }
 
+        var portalBatchTimer = null;
         function syncAllClientPortals() {
+            clearTimeout(portalBatchTimer);
             if (!Array.isArray(clients) || clients.length === 0) return;
-            setTimeout(function() {
-                clients.forEach(function(c, index) {
-                    setTimeout(function() {
-                        try { syncClientPortal(c); } catch (e) {}
-                    }, index * 120);
-                });
-            }, 400);
+            portalBatchTimer = setTimeout(function() {
+                var i = 0;
+                function next() {
+                    if (i >= clients.length) return;
+                    var c = clients[i++];
+                    try { syncClientPortal(c); } catch (e) {}
+                    if (i < clients.length) setTimeout(next, 150);
+                }
+                next();
+            }, 600);
         }
 
         function buildAutoReceiptForClient(clientObj, opts) {
@@ -4170,27 +4211,36 @@
         }
 
         function refreshAllViews() {
-            populateClientDropdowns();
-            renderDashboard();
-            if (currentRouteView === 'lista') renderRouteList();
-            else renderCalendarView();
-            renderBaseClients();
-            renderFinanceiro();
-            renderPdvView();
-            renderCarStock();
-            renderDiagnosticsHistory();
+            try {
+                populateClientDropdowns();
+                renderDashboard();
+                if (currentRouteView === 'lista') renderRouteList();
+                else renderCalendarView();
+                renderBaseClients();
+                renderFinanceiro();
+                renderPdvView();
+                renderCarStock();
+                renderDiagnosticsHistory();
 
-            var pendingRoute = clients.filter(function(c) { return isClientActiveOnRoute(c) && !isClientCompleted(c); }).length;
-            var rBadge = document.getElementById('nav-badge-route');
-            if (rBadge) {
-                rBadge.textContent = String(pendingRoute);
-                rBadge.classList.toggle('hidden', pendingRoute === 0);
-            }
-            var pendingFin = clients.filter(function(c) { return !isClientPaid(c); }).length;
-            var fBadge = document.getElementById('nav-badge-finance');
-            if (fBadge) {
-                fBadge.textContent = String(pendingFin);
-                fBadge.classList.toggle('hidden', pendingFin === 0 || helperMode);
+                var pendingRoute = clients.filter(function(c) { return isClientActiveOnRoute(c) && !isClientCompleted(c); }).length;
+                var rBadge = document.getElementById('nav-badge-route');
+                if (rBadge) {
+                    rBadge.textContent = String(pendingRoute);
+                    rBadge.classList.toggle('hidden', pendingRoute === 0);
+                }
+                var pendingFin = clients.filter(function(c) { return !isClientPaid(c); }).length;
+                var fBadge = document.getElementById('nav-badge-finance');
+                if (fBadge) {
+                    fBadge.textContent = String(pendingFin);
+                    fBadge.classList.toggle('hidden', pendingFin === 0 || helperMode);
+                }
+            } catch (err) {
+                var b = document.getElementById('fatal-error-banner');
+                var m = document.getElementById('fatal-error-msg');
+                if (b && m) {
+                    m.textContent = 'Erro de dados: ' + (err && err.message ? err.message : err);
+                    b.classList.remove('hidden');
+                }
             }
         }
     })();
