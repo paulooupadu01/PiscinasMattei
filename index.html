@@ -2246,21 +2246,15 @@
         }
 
         function buildPortalPublicPayload(c) {
-            var visits = Array.isArray(c.portalVisits) && c.portalVisits.length > 0
-                ? c.portalVisits
-                : [{
-                    id: 'vis_init',
-                    date: c.lastVisitDate || new Date().toLocaleDateString('pt-BR'),
-                    summary: 'Manutenção semanal e balanceamento químico.',
-                    services: ['Peneiração da superfície', 'Aspiração de fundo', 'Escovação paredes/bordas', 'Análise & dosagem'],
-                    productsApplied: isClientProductsMode(c) ? 'Produtos da casa do cliente' : 'Linha profissional Piscinas Mattei',
-                    photoBefore: '',
-                    photoAfter: ''
-                }];
-
-            var latestVisit = visits[0];
-            var statusText = latestVisit.status || 'Piscina Liberada para Uso Banho';
-            var statusCode = statusText.indexOf('Decantação') !== -1 || statusText.indexOf('Tratamento') !== -1
+            var visits = Array.isArray(c.portalVisits) ? c.portalVisits : [];
+            var hasVisits = visits.length > 0;
+            var latestVisit = hasVisits ? visits[0] : null;
+            var statusText = latestVisit
+                ? (latestVisit.status || 'Piscina Liberada para Uso Banho')
+                : 'Aguardando 1ª Visita Técnica';
+            var statusCode = !latestVisit
+                ? 'aguardar'
+                : statusText.indexOf('Decantação') !== -1 || statusText.indexOf('Tratamento') !== -1
                 ? 'tratamento'
                 : statusText.indexOf('Aguardar') !== -1 ? 'aguardar' : 'liberada';
 
@@ -2309,17 +2303,20 @@
                 bathingStatus: {
                     code: statusCode,
                     title: statusText,
-                    description: latestVisit.notes || 'Água tratada, cristalina e dentro dos parâmetros ideais.',
-                    updatedAt: latestVisit.date || 'Atualizado recentemente',
+                    description: latestVisit
+                        ? (latestVisit.notes || 'Água tratada, cristalina e dentro dos parâmetros ideais.')
+                        : 'Cadastro ativado! Assim que a primeira limpeza ou laudo técnico for realizado, os dados aparecerão aqui.',
+                    updatedAt: latestVisit ? (latestVisit.date || 'Atualizado recentemente') : 'Aguardando 1º atendimento',
                     pumpHours: '6 horas/dia (Verão)'
                 },
-                latestParams: {
+                latestParams: latestVisit ? {
+                    hasReading: true,
                     ph: parseFloat(latestVisit.ph) || 7.4,
                     cloro: parseFloat(latestVisit.cl) || 2.0,
                     alcalinidade: parseFloat(latestVisit.alk) || 100,
                     cianurico: parseFloat(latestVisit.cya) || 40,
                     temperatura: parseFloat(latestVisit.temp) || 27
-                },
+                } : { hasReading: false },
                 homeStock: homeStock,
                 visits: visits,
                 billing: {
@@ -2351,17 +2348,15 @@
         var portalBatchTimer = null;
         function syncAllClientPortals() {
             clearTimeout(portalBatchTimer);
-            if (!Array.isArray(clients) || clients.length === 0) return;
-            portalBatchTimer = setTimeout(function() {
-                var i = 0;
-                function next() {
-                    if (i >= clients.length) return;
-                    var c = clients[i++];
-                    try { syncClientPortal(c); } catch (e) {}
-                    if (i < clients.length) setTimeout(next, 150);
-                }
-                next();
-            }, 600);
+            var queue = clients.slice();
+            function next() {
+                if (queue.length === 0) return;
+                var item = queue.shift();
+                syncClientPortal(item).finally(function() {
+                    portalBatchTimer = setTimeout(next, 120);
+                });
+            }
+            portalBatchTimer = setTimeout(next, 150);
         }
 
         function buildAutoReceiptForClient(clientObj, opts) {
@@ -2389,6 +2384,45 @@
             };
         }
 
+        function buildInitialAnnualMonths(planType, startDateISO, isPaidNow) {
+            var now = new Date();
+            var curYear = now.getFullYear();
+            var curMonth = now.getMonth();
+            var arr = new Array(12).fill('na');
+            if (planType !== 'mensal') {
+                arr[curMonth] = isPaidNow ? 'paid' : 'overdue';
+                return arr;
+            }
+            var startYear = curYear;
+            var startMonth = curMonth;
+            if (startDateISO && String(startDateISO).indexOf('-') !== -1) {
+                var parts = String(startDateISO).split('-');
+                startYear = parseInt(parts[0], 10) || curYear;
+                startMonth = Math.max(0, Math.min(11, (parseInt(parts[1], 10) || (curMonth + 1)) - 1));
+            }
+            var firstActiveIdx = startYear < curYear ? 0 : (startYear > curYear ? 12 : startMonth);
+            for (var i = firstActiveIdx; i <= curMonth; i++) {
+                arr[i] = (i === curMonth) ? (isPaidNow ? 'paid' : 'overdue') : 'overdue';
+            }
+            return arr;
+        }
+
+        function isClientActiveInCurrentFinanceCycle(c) {
+            if (!isClientMensal(c)) {
+                return !c.archivedAvulsa;
+            }
+            if (c.startDate && String(c.startDate).indexOf('-') !== -1) {
+                var now = new Date();
+                var parts = String(c.startDate).split('-');
+                var sy = parseInt(parts[0], 10);
+                var sm = parseInt(parts[1], 10) - 1;
+                if (sy > now.getFullYear() || (sy === now.getFullYear() && sm > now.getMonth())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         function markClientPaidWithAutoReceipt(clientObj, opts) {
             if (!clientObj || !clientObj.id) return Promise.resolve(null);
             opts = opts || {};
@@ -2401,12 +2435,13 @@
 
             var arr = Array.isArray(clientObj.annualMonths) && clientObj.annualMonths.length === 12
                 ? clientObj.annualMonths.slice()
-                : new Array(12).fill('paid');
+                : buildInitialAnnualMonths(clientObj.planType || 'mensal', clientObj.startDate, true);
             arr[currentMonthIdx] = 'paid';
 
             return updateClientRecord(clientObj.id, {
                 paid: true,
                 payment: 'Pago',
+                archivedAvulsa: false,
                 annualMonths: arr,
                 portalReceipts: updatedReceipts
             }).then(function() {
@@ -2423,7 +2458,7 @@
                 .filter(function(r) { return r.cycleKey !== cycleKey; });
             var arr = Array.isArray(clientObj.annualMonths) && clientObj.annualMonths.length === 12
                 ? clientObj.annualMonths.slice()
-                : new Array(12).fill('paid');
+                : buildInitialAnnualMonths(clientObj.planType || 'mensal', clientObj.startDate, false);
             arr[currentMonthIdx] = 'overdue';
 
             return updateClientRecord(clientObj.id, {
@@ -2682,7 +2717,7 @@
             if (profBox) profBox.classList.toggle('hidden', helperMode);
 
             var received = 0, receivedCount = 0, pending = 0, pendingCount = 0;
-            clients.forEach(function(c) {
+            clients.filter(isClientActiveInCurrentFinanceCycle).forEach(function(c) {
                 var p = parseFloat(c.price) || 0;
                 if (isClientPaid(c)) { received += p; receivedCount += 1; }
                 else { pending += p; pendingCount += 1; }
@@ -3009,7 +3044,7 @@
 
             var monthsArr = Array.isArray(client.annualMonths) && client.annualMonths.length === 12
                 ? client.annualMonths
-                : new Array(12).fill('paid').map(function(v, i) { return i === new Date().getMonth() ? (isClientPaid(client) ? 'paid' : 'overdue') : v; });
+                : buildInitialAnnualMonths(client.planType || 'mensal', client.startDate, isClientPaid(client));
 
             var bodyEl = document.getElementById('client-detail-body');
             if (!bodyEl) return;
@@ -3076,7 +3111,7 @@
                 if (!c) return;
                 var arr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
                     ? c.annualMonths.slice()
-                    : new Array(12).fill('paid').map(function(v, i) { return i === new Date().getMonth() ? (isClientPaid(c) ? 'paid' : 'overdue') : v; });
+                    : buildInitialAnnualMonths(c.planType || 'mensal', c.startDate, isClientPaid(c));
                 var order = ['paid', 'overdue', 'na'];
                 arr[idx] = order[(order.indexOf(arr[idx]) + 1) % order.length];
                 var isCurMonth = idx === new Date().getMonth();
@@ -3275,9 +3310,15 @@
                 payload.paid = false;
                 payload.payment = 'Pendente';
                 payload.completed = false;
+                payload.archivedAvulsa = false;
+                payload.annualMonths = buildInitialAnnualMonths(modalPlanType, schedDate, false);
                 createClientRecord(payload);
                 showToast('Cliente cadastrado e sincronizado!');
             } else {
+                var existingClient = clients.find(function(x) { return x.id === id; });
+                if (existingClient && modalPlanType === 'mensal' && existingClient.startDate !== schedDate) {
+                    payload.annualMonths = buildInitialAnnualMonths('mensal', schedDate, isClientPaid(existingClient));
+                }
                 updateClientRecord(id, payload);
                 showToast('Cliente atualizado!');
             }
@@ -3912,7 +3953,9 @@
 
             var isCurrent = selectedFinCycleId === 'current';
             var entries = isCurrent
-                ? clients.map(function(c) { return { id: c.id, name: c.name, price: parseFloat(c.price) || 0, dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' }; })
+                ? clients.filter(isClientActiveInCurrentFinanceCycle).map(function(c) {
+                    return { id: c.id, name: c.name, price: parseFloat(c.price) || 0, dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' };
+                })
                 : ((finHistory.find(function(h) { return h.id === selectedFinCycleId; }) || {}).entries || []);
 
             var rec = entries.filter(function(e) { return e.paid; }).reduce(function(a, b) { return a + (parseFloat(b.price) || 0); }, 0);
@@ -3927,13 +3970,21 @@
             var listEl = document.getElementById('fin-clients-list');
             if (!listEl) return;
 
-            listEl.innerHTML = filtered.length === 0
+            var undoBanner = !isCurrent
+                ? '<div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 flex items-center justify-between gap-2 text-xs">' +
+                    '<span class="font-bold text-amber-900 dark:text-amber-200">Ciclo arquivado (somente leitura)</span>' +
+                    '<button type="button" id="btn-undo-archived-cycle" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold shrink-0">↩️ Desfazer Fechamento</button>' +
+                  '</div>'
+                : '';
+
+            listEl.innerHTML = undoBanner + (filtered.length === 0
                 ? '<div class="bg-white dark:bg-[#111827] p-6 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum lançamento neste filtro.</div>'
                 : filtered.map(function(ent) {
                     var safeId = escapeHTML(ent.id);
+                    var typeBadge = ent.planType === 'avulsa' ? ' • ⚡ Avulsa' : ' • Mensal';
                     return '<article class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-3.5 space-y-2.5 shadow-xs">' +
                         '<div class="flex items-center justify-between gap-2">' +
-                            '<div><h4 class="font-extrabold text-sm">' + escapeHTML(ent.name) + '</h4><p class="text-xs text-slate-500">' + formatBRL(ent.price) + ' • Venc. dia ' + escapeHTML(ent.dueDay) + '</p></div>' +
+                            '<div><h4 class="font-extrabold text-sm">' + escapeHTML(ent.name) + '</h4><p class="text-xs text-slate-500">' + formatBRL(ent.price) + (ent.planType === 'avulsa' ? typeBadge : ' • Venc. dia ' + escapeHTML(ent.dueDay) + typeBadge) + '</p></div>' +
                             '<span class="px-2.5 py-1 rounded-full text-[10px] font-black ' + (ent.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') + '">' + (ent.paid ? '✓ PAGO' : 'PENDENTE') + '</span>' +
                         '</div>' +
                         (isCurrent
@@ -3944,7 +3995,33 @@
                               '</div>'
                             : '') +
                     '</article>';
-                }).join('');
+                }).join(''));
+
+            on('btn-undo-archived-cycle', 'click', function() {
+                var archived = finHistory.find(function(h) { return h.id === selectedFinCycleId; });
+                if (!archived) return;
+                (archived.entries || []).forEach(function(ent) {
+                    var c = clients.find(function(x) { return x.id === ent.id; });
+                    if (c) {
+                        var arr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
+                            ? c.annualMonths.slice()
+                            : buildInitialAnnualMonths(c.planType || 'mensal', c.startDate, ent.paid);
+                        arr[new Date().getMonth()] = ent.paid ? 'paid' : 'overdue';
+                        updateClientRecord(c.id, {
+                            paid: Boolean(ent.paid),
+                            payment: ent.paid ? 'Pago' : 'Pendente',
+                            archivedAvulsa: false,
+                            annualMonths: arr
+                        });
+                    }
+                });
+                finHistory = finHistory.filter(function(h) { return h.id !== selectedFinCycleId; });
+                selectedFinCycleId = 'current';
+                persistLocalState();
+                renderFinanceiro();
+                renderDashboard();
+                showToast('Fechamento desfeito! Valores restaurados no Mês Atual.');
+            });
         }
 
         on('fin-months-tabs', 'click', function(e) {
@@ -3963,15 +4040,23 @@
         });
         on('btn-confirm-close-month', 'click', function() {
             var lbl = (document.getElementById('close-month-label-input') || {}).value.trim() || 'Ciclo Fechado';
-            var entries = clients.map(function(c) { return { id: c.id, name: c.name, price: parseFloat(c.price) || 0, dueDay: c.dueDay || '10', paid: isClientPaid(c) }; });
+            var activeForClose = clients.filter(isClientActiveInCurrentFinanceCycle);
+            var entries = activeForClose.map(function(c) {
+                return { id: c.id, name: c.name, price: parseFloat(c.price) || 0, dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' };
+            });
             finHistory.unshift({ id: 'cyc_' + Date.now(), monthLabel: lbl, entries: entries });
             persistLocalState();
-            clients.forEach(function(c) {
-                if (isClientMensal(c)) updateClientRecord(c.id, { paid: false, payment: 'Pendente' });
+            activeForClose.forEach(function(c) {
+                if (isClientMensal(c)) {
+                    updateClientRecord(c.id, { paid: false, payment: 'Pendente' });
+                } else {
+                    updateClientRecord(c.id, { paid: false, payment: 'Pendente', archivedAvulsa: true });
+                }
             });
             window.closeModal('close-month-modal');
+            selectedFinCycleId = 'current';
             renderFinanceiro();
-            showToast('Mês "' + lbl + '" arquivado com sucesso!');
+            showToast('Mês "' + lbl + '" arquivado! Mês atual zerado apenas com recorrentes.');
         });
 
         // PDV Frente de Caixa
@@ -4397,7 +4482,7 @@
                     rBadge.textContent = String(pendingRoute);
                     rBadge.classList.toggle('hidden', pendingRoute === 0);
                 }
-                var pendingFin = clients.filter(function(c) { return !isClientPaid(c); }).length;
+                var pendingFin = clients.filter(function(c) { return isClientActiveInCurrentFinanceCycle(c) && !isClientPaid(c); }).length;
                 var fBadge = document.getElementById('nav-badge-finance');
                 if (fBadge) {
                     fBadge.textContent = String(pendingFin);
