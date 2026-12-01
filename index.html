@@ -1737,8 +1737,47 @@
             }).then(function(r) { return Boolean(r && r.ok); });
         }
 
+        function pushCompanyConfigToCloud() {
+            var payload = {
+                companyProfile: companyProfile,
+                pricingConfig: pricingConfig,
+                carStock: carStock,
+                finHistory: finHistory,
+                extraTransactions: extraTransactions,
+                pdvSales: pdvSales,
+                receiptSeq: receiptSeq,
+                updatedAt: Date.now()
+            };
+            return firestoreAuthorizedFetch('/empresa_config/geral', {
+                method: 'PATCH',
+                body: JSON.stringify({ fields: toFirestoreValue(payload).mapValue.fields })
+            }).then(function(r) { return Boolean(r && r.ok); });
+        }
+
+        function pullCompanyConfigFromCloud() {
+            return firestoreAuthorizedFetch('/empresa_config/geral', { method: 'GET' })
+                .then(function(r) { return (r && r.ok) ? r.json() : null; })
+                .then(function(docItem) {
+                    if (!docItem || !docItem.fields) return false;
+                    var parsed = fromFirestoreValue({ mapValue: { fields: docItem.fields } }) || {};
+                    if (parsed.companyProfile) companyProfile = Object.assign({}, DEFAULT_COMPANY, parsed.companyProfile);
+                    if (parsed.pricingConfig) pricingConfig = Object.assign({}, DEFAULT_PRICING, parsed.pricingConfig);
+                    if (Array.isArray(parsed.carStock) && parsed.carStock.length > 0) carStock = parsed.carStock;
+                    if (Array.isArray(parsed.finHistory)) finHistory = parsed.finHistory;
+                    if (Array.isArray(parsed.extraTransactions)) extraTransactions = parsed.extraTransactions;
+                    if (Array.isArray(parsed.pdvSales)) pdvSales = parsed.pdvSales;
+                    if (parsed.receiptSeq) receiptSeq = Math.max(receiptSeq, parseInt(parsed.receiptSeq, 10) || 104);
+                    persistLocalState();
+                    updateSyncStatusUI();
+                    loadPricingInputs();
+                    return true;
+                });
+        }
+
         function pullAllFromFirestore(silent) {
-            return firestoreAuthorizedFetch('/clientes?pageSize=200', { method: 'GET' })
+            return pullCompanyConfigFromCloud().then(function() {
+                return firestoreAuthorizedFetch('/clientes?pageSize=200', { method: 'GET' });
+            })
                 .then(function(r) {
                     if (!r) return null;
                     if (!r.ok) {
@@ -1752,7 +1791,7 @@
                     var docs = Array.isArray(data.documents) ? data.documents : [];
                     if (docs.length === 0) {
                         clients.forEach(function(c) { pushClientDocToCloud(c); syncClientPortal(c); });
-                        if (!silent) showToast('Carteira local enviada para o Firebase!');
+                        if (!silent) showToast('Dados sincronizados com o Firebase!');
                         return true;
                     }
                     var remoteClients = docs.map(function(docItem) {
@@ -2720,9 +2759,10 @@
             if (!title || amount <= 0) return;
             extraTransactions.unshift({ id: 'tx_' + Date.now(), type: currentTxType, title: title, amount: amount, date: new Date().toLocaleDateString('pt-BR') });
             persistLocalState();
+            pushCompanyConfigToCloud();
             window.closeModal('tx-modal');
             refreshAllViews();
-            showToast('Lançamento salvo!');
+            showToast('Lançamento salvo na nuvem!');
         });
 
         function renderDashboard() {
@@ -4253,6 +4293,7 @@
             });
             finHistory.unshift({ id: 'cyc_' + Date.now(), monthLabel: lbl, entries: entries });
             persistLocalState();
+            pushCompanyConfigToCloud();
             activeForClose.forEach(function(c) {
                 if (isClientMensal(c)) {
                     updateClientRecord(c.id, { paid: false, payment: 'Pendente' });
@@ -4317,6 +4358,7 @@
             pdvSales.unshift({ id: 'sale_' + Date.now(), total: total, date: new Date().toLocaleDateString('pt-BR') });
             pdvCart = [];
             persistLocalState();
+            pushCompanyConfigToCloud();
             renderPdvView();
             renderDashboard();
             showToast('Venda de ' + formatBRL(total) + ' concluída!');
@@ -4347,6 +4389,7 @@
             var delta = parseFloat(b.getAttribute('data-delta')) || 0;
             carStock[idx].qty = Math.max(0, carStock[idx].qty + delta);
             persistLocalState();
+            pushCompanyConfigToCloud();
             renderCarStock();
         });
         on('btn-add-stock-item', 'click', function() {
@@ -4367,6 +4410,7 @@
             if (!name) return;
             carStock.push({ id: 'st_' + Date.now(), name: name, unit: 'un', qty: qty, min: 2, price: 30 });
             persistLocalState();
+            pushCompanyConfigToCloud();
             renderCarStock();
             var box = document.getElementById('add-stock-inline-box');
             if (box) box.classList.add('hidden');
@@ -4411,9 +4455,10 @@
                 citySfs: parseFloat((document.getElementById('cfg-city-sfs') || {}).value) || 80
             };
             persistLocalState();
+            pushCompanyConfigToCloud();
             calculateQuote();
             document.getElementById('pricing-config-panel').classList.add('hidden');
-            showToast('Tabela de preços base salva!');
+            showToast('Tabela de preços base salva na nuvem!');
         });
 
         on('quote-client-phone', 'input', function(e) {
@@ -4574,9 +4619,12 @@
             else store.remove('pm_gemini_key');
             persistLocalState();
             updateSyncStatusUI();
+            pushCompanyConfigToCloud().then(function(ok) {
+                if (ok) showToast('Configurações salvas na nuvem Firebase!');
+                else showToast('Salvo localmente (verifique permissão Firestore).');
+            });
             syncAllClientPortals();
             window.closeModal('backup-modal');
-            showToast('Configurações salvas!');
         });
 
         on('btn-cfg-force-sync', 'click', function() {
