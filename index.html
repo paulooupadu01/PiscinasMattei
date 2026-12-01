@@ -573,6 +573,17 @@
                         <h3 class="text-sm font-extrabold">📦 Estoque da Picape / Depósito</h3>
                         <button type="button" id="btn-add-stock-item" class="px-3 py-2 bg-pool-600 text-white font-extrabold text-xs rounded-xl">+ Novo Item</button>
                     </div>
+                    <div id="add-stock-inline-box" class="hidden bg-white dark:bg-[#111827] p-3 rounded-2xl border border-pool-300 dark:border-pool-800 space-y-2 text-xs">
+                        <p class="font-extrabold">Adicionar Produto / Peça ao Estoque</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <input type="text" id="new-stock-name" placeholder="Nome do item..." class="col-span-2 px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
+                            <input type="number" id="new-stock-qty" value="5" min="1" placeholder="Qtd" class="px-2.5 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-black text-center">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" id="btn-cancel-stock-item" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">Cancelar</button>
+                            <button type="button" id="btn-save-stock-item" class="flex-1 py-2 rounded-xl bg-pool-600 text-white font-extrabold">Salvar Item</button>
+                        </div>
+                    </div>
                     <div id="car-stock-list" class="space-y-2"></div>
                 </div>
 
@@ -1861,8 +1872,14 @@
         }
 
         function syncAllClientPortals() {
-            if (!Array.isArray(clients)) return;
-            clients.forEach(function(c) { syncClientPortal(c); });
+            if (!Array.isArray(clients) || clients.length === 0) return;
+            setTimeout(function() {
+                clients.forEach(function(c, index) {
+                    setTimeout(function() {
+                        try { syncClientPortal(c); } catch (e) {}
+                    }, index * 120);
+                });
+            }, 400);
         }
 
         function buildAutoReceiptForClient(clientObj, opts) {
@@ -3528,11 +3545,27 @@
             renderCarStock();
         });
         on('btn-add-stock-item', 'click', function() {
-            var name = prompt('Nome do produto químico ou peça:');
+            var box = document.getElementById('add-stock-inline-box');
+            if (box) {
+                box.classList.toggle('hidden');
+                var inp = document.getElementById('new-stock-name');
+                if (inp) { inp.value = ''; inp.focus(); }
+            }
+        });
+        on('btn-cancel-stock-item', 'click', function() {
+            var box = document.getElementById('add-stock-inline-box');
+            if (box) box.classList.add('hidden');
+        });
+        on('btn-save-stock-item', 'click', function() {
+            var name = ((document.getElementById('new-stock-name') || {}).value || '').trim();
+            var qty = parseFloat((document.getElementById('new-stock-qty') || {}).value) || 5;
             if (!name) return;
-            carStock.push({ id: 'st_' + Date.now(), name: name.trim(), unit: 'un', qty: 5, min: 2, price: 30 });
+            carStock.push({ id: 'st_' + Date.now(), name: name, unit: 'un', qty: qty, min: 2, price: 30 });
             persistLocalState();
             renderCarStock();
+            var box = document.getElementById('add-stock-inline-box');
+            if (box) box.classList.add('hidden');
+            showToast('Item adicionado ao estoque!');
         });
 
         // Precificação Inteligente (Orçar)
