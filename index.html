@@ -438,9 +438,7 @@
             </form>
 
             <div class="pt-3 border-t border-slate-200 dark:border-[#1e293b] text-center space-y-2">
-                <button type="button" id="btn-local-mode" class="w-full py-2.5 px-3 bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 font-bold text-xs rounded-xl transition">
-                    📱 Entrar no Modo Local (Offline / Demonstração)
-                </button>
+                <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">☁️ Acesso exclusivo conectado à nuvem Firebase</p>
                 <button type="button" id="btn-install-pwa-login" class="w-full py-2.5 px-3 bg-pool-50 dark:bg-pool-950/60 border border-pool-200 text-pool-700 dark:text-pool-300 font-extrabold text-xs rounded-xl transition">
                     📲 Instalar como App no Celular
                 </button>
@@ -1164,15 +1162,11 @@
                 <p class="text-[11px] font-bold text-slate-500">Link Exclusivo do Cliente (Sem Senha):</p>
                 <p id="vip-modal-url" class="text-xs font-mono text-pool-700 dark:text-pool-300 break-all select-all"></p>
             </div>
-            <div class="p-3 bg-slate-50 dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-[#334155] flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <p id="cfg-sync-status" class="font-extrabold">Modo Local Ativo</p>
-                    <p id="cfg-user-email" class="text-[11px] text-slate-500 truncate">Dados salvos neste dispositivo</p>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="btn-cfg-force-sync" class="px-2.5 py-1.5 rounded-xl bg-pool-600 text-white font-extrabold">🔄 Sincronizar</button>
-                    <button type="button" id="btn-cfg-logout" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">Sair</button>
-                </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs">
+                <button type="button" id="btn-vip-copy-link" class="py-2.5 bg-pool-600 text-white font-extrabold rounded-xl">📋 Copiar</button>
+                <button type="button" id="btn-vip-preview" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-extrabold rounded-xl">👁️ Abrir</button>
+                <button type="button" id="btn-vip-send-whatsapp" class="py-2.5 bg-[#25D366] text-white font-extrabold rounded-xl">📲 WhatsApp</button>
             </div>
         </div>
     </div>
@@ -1425,10 +1419,13 @@
 
             <div class="p-3 bg-slate-50 dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-[#334155] flex items-center justify-between">
                 <div>
-                    <p id="cfg-sync-status" class="font-extrabold">Modo Local Ativo</p>
-                    <p id="cfg-user-email" class="text-[11px] text-slate-500">Dados salvos neste dispositivo</p>
+                    <p id="cfg-sync-status" class="font-extrabold">Firebase Nuvem</p>
+                    <p id="cfg-user-email" class="text-[11px] text-slate-500">Conectando...</p>
                 </div>
-                <button type="button" id="btn-cfg-logout" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">Sair</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-cfg-force-sync" class="px-2.5 py-1.5 rounded-xl bg-pool-600 text-white font-extrabold">🔄 Sincronizar</button>
+                    <button type="button" id="btn-cfg-logout" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">Sair</button>
+                </div>
             </div>
 
             <button type="button" id="btn-install-pwa-cfg" class="w-full py-3 bg-gradient-to-r from-pool-600 to-cyan-600 text-white font-extrabold rounded-xl shadow-xs flex items-center justify-center gap-1.5">
@@ -1666,7 +1663,7 @@
         }
 
         function refreshFirebaseTokenIfNeeded() {
-            if (!cloudSession || !cloudSession.refreshToken || !navigator.onLine) {
+            if (!cloudSession || !cloudSession.refreshToken) {
                 return Promise.resolve(cloudSession ? cloudSession.idToken : null);
             }
             var now = Date.now();
@@ -1683,8 +1680,9 @@
                 if (data && data.id_token) {
                     cloudSession.idToken = data.id_token;
                     cloudSession.refreshToken = data.refresh_token || cloudSession.refreshToken;
-                    cloudSession.expiresAt = Date.now() + ((parseInt(data.expiresIn, 10) || 3600) * 1000);
+                    cloudSession.expiresAt = Date.now() + ((parseInt(data.expiresIn || data.expires_in, 10) || 3600) * 1000);
                     store.set('pm_cloud_session', JSON.stringify(cloudSession));
+                    updateSyncStatusUI();
                     return cloudSession.idToken;
                 }
                 return cloudSession.idToken || null;
@@ -1694,15 +1692,15 @@
 
         function firestoreAuthorizedFetch(path, options) {
             options = options || {};
-            if (!cloudSession || !navigator.onLine || typeof fetch !== 'function') {
+            if (typeof fetch !== 'function') {
                 return Promise.resolve(null);
             }
             return refreshFirebaseTokenIfNeeded().then(function(token) {
-                if (!token) return null;
-                var headers = Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, options.headers || {});
+                var headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+                if (token) headers['Authorization'] = 'Bearer ' + token;
                 return fetch(FIRESTORE_BASE + path, Object.assign({}, options, { headers: headers }))
                     .then(function(res) {
-                        if (res.status === 401 && cloudSession.refreshToken) {
+                        if (res.status === 401 && cloudSession && cloudSession.refreshToken) {
                             cloudSession.expiresAt = 0;
                             return refreshFirebaseTokenIfNeeded().then(function(newTok) {
                                 if (!newTok) return res;
@@ -1716,7 +1714,7 @@
         }
 
         function pushClientDocToCloud(clientObj) {
-            if (!clientObj || !clientObj.id || !cloudSession) return Promise.resolve(false);
+            if (!clientObj || !clientObj.id) return Promise.resolve(false);
             var copy = Object.assign({}, clientObj, { updatedAt: Date.now() });
             delete copy.id;
             return firestoreAuthorizedFetch('/clientes/' + encodeURIComponent(clientObj.id), {
@@ -1726,14 +1724,13 @@
         }
 
         function deleteClientDocFromCloud(id) {
-            if (!id || !cloudSession) return Promise.resolve(false);
+            if (!id) return Promise.resolve(false);
             return firestoreAuthorizedFetch('/clientes/' + encodeURIComponent(id), {
                 method: 'DELETE'
             }).then(function(r) { return Boolean(r && r.ok); });
         }
 
         function pushPortalDocREST(token, payload) {
-            if (!cloudSession || !navigator.onLine) return Promise.resolve(false);
             return firestoreAuthorizedFetch('/portais_clientes/' + encodeURIComponent(token), {
                 method: 'PATCH',
                 body: JSON.stringify({ fields: toFirestoreValue(payload).mapValue.fields })
@@ -1741,9 +1738,15 @@
         }
 
         function pullAllFromFirestore(silent) {
-            if (!cloudSession || !navigator.onLine) return Promise.resolve(false);
             return firestoreAuthorizedFetch('/clientes?pageSize=200', { method: 'GET' })
-                .then(function(r) { return r && r.ok ? r.json() : null; })
+                .then(function(r) {
+                    if (!r) return null;
+                    if (!r.ok) {
+                        if (!silent) showToast('Erro Firebase (' + r.status + '): faça login com seu e-mail.');
+                        return null;
+                    }
+                    return r.json();
+                })
                 .then(function(data) {
                     if (!data) return false;
                     var docs = Array.isArray(data.documents) ? data.documents : [];
@@ -2054,16 +2057,40 @@
 
         var isLocalMode = store.get('pm_local_mode') === 'true';
         var cloudSession = safeParseObj('pm_cloud_session', null);
+        store.remove('pm_local_mode');
         var helperMode = false;
         var companyProfile = Object.assign({}, DEFAULT_COMPANY, safeParseObj('pm_company_v1', {}));
         var pricingConfig = Object.assign({}, DEFAULT_PRICING, safeParseObj('pm_pricing_v1', {}));
-        var clients = safeParseArr('pm_clients_v1', DEMO_CLIENTS);
+        var clients = safeParseArr('pm_clients_v1', []);
         var finHistory = safeParseArr('pm_fin_history_v1', []);
         var carStock = safeParseArr('pm_stock_v1', DEFAULT_STOCK);
         var extraTransactions = safeParseArr('pm_extra_tx_v1', []);
         var pdvSales = safeParseArr('pm_pdv_sales_v1', []);
         var diagHistory = safeParseArr('pm_diag_history_v1', []);
         var receiptSeq = parseInt(store.get('pm_receipt_seq_v1') || '104', 10) || 104;
+
+        // ---------------------------------------------------------------------
+        // 4. UTILITÁRIOS ESSENCIAIS, DATAS, PIX & SINCRONIZAÇÃO
+        // ---------------------------------------------------------------------
+        var brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+        function formatBRL(v) { return brlFormatter.format(Number(v) || 0); }
+
+        function escapeHTML(s) {
+            return String(s === null || s === undefined ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg) {
+            var t = document.getElementById('toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(function() { t.classList.add('hidden'); }, 3000);
+        }
 
         function persistLocalState() {
             store.set('pm_company_v1', JSON.stringify(companyProfile));
@@ -2077,201 +2104,158 @@
             store.set('pm_receipt_seq_v1', String(receiptSeq));
         }
 
-        // ---------------------------------------------------------------------
-        // 4. HELPERS DE FORMATAÇÃO, DATAS, PIX EMV & PNG
-        // ---------------------------------------------------------------------
-        function escapeHTML(str) {
-            if (str === null || str === undefined) return '';
-            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-        function formatBRL(val) {
-            var n = parseFloat(val);
-            if (isNaN(n)) n = 0;
-            return 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        }
-        function getTodayDayName() {
-            return ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date().getDay()];
-        }
-        function getDateDayName(d) {
-            return ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()];
-        }
+        var DAYS_PT = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        function getDateDayName(d) { return DAYS_PT[(d || new Date()).getDay()]; }
+        function getTodayDayName() { return getDateDayName(new Date()); }
         function toISODate(d) {
-            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            var dt = d || new Date();
+            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
         }
-        function formatDateBR(isoStr) {
-            if (!isoStr || String(isoStr).indexOf('-') === -1) return isoStr || '';
-            var parts = String(isoStr).split('-');
-            return parts[2] + '/' + parts[1] + '/' + parts[0];
+        function formatDateBR(iso) {
+            if (!iso) return '';
+            var p = String(iso).split('-');
+            return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
         }
-        function isClientMensal(c) { return (c.planType || 'mensal').toLowerCase() !== 'avulsa'; }
-        function isClientProductsMode(c) { return (c.productMode || 'mattei') === 'cliente'; }
-        function getClientHomeStock(c) { return Array.isArray(c.clientStock) ? c.clientStock : []; }
-        function getClientLowHomeItems(c) {
-            if (!isClientProductsMode(c)) return [];
-            return getClientHomeStock(c).filter(function(it) {
-                var cat = CLIENT_HOME_CATALOG.find(function(x) { return x.id === it.id; });
-                return (parseFloat(it.qty) || 0) <= (cat ? cat.min : 0.5);
-            });
-        }
-        function isClientCompleted(c) { return Boolean(c.completed || c.cleanedThisWeek); }
-        function isClientPaid(c) { return typeof c.paid === 'boolean' ? c.paid : (c.payment || '').toLowerCase() === 'pago'; }
 
-        function isDateInCurrentWeek(isoStr) {
-            if (!isoStr) return true;
-            var now = new Date();
-            var start = new Date(now);
-            start.setHours(0, 0, 0, 0);
-            start.setDate(now.getDate() - now.getDay());
-            var end = new Date(start);
-            end.setDate(start.getDate() + 6);
-            end.setHours(23, 59, 59, 999);
-            var target = new Date(isoStr + 'T12:00:00');
-            return target >= start && target <= end;
-        }
+        function isClientMensal(c) { return (c && c.planType ? c.planType : 'mensal') !== 'avulsa'; }
+        function isClientPaid(c) { return Boolean(c && (c.paid === true || c.payment === 'Pago')); }
+        function isClientCompleted(c) { return Boolean(c && c.completed === true); }
+        function isClientProductsMode(c) { return Boolean(c && c.productMode === 'cliente'); }
 
         function isClientActiveOnRoute(c) {
-            var todayISO = toISODate(new Date());
-            if (!isClientMensal(c)) {
-                if (isClientCompleted(c)) return false;
-                if (c.visitDate) return isDateInCurrentWeek(c.visitDate);
-                return true;
-            }
-            if (c.startDate && c.startDate > todayISO) return false;
+            if (!c) return false;
+            if (!isClientMensal(c) && isClientCompleted(c)) return false;
             return true;
         }
 
-        var toastTimer = null;
-        function showToast(msg) {
-            var el = document.getElementById('toast');
-            if (!el) return;
-            el.textContent = msg;
-            el.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(function() { el.classList.add('hidden'); }, 3000);
+        function isClientActiveInCurrentFinanceCycle(c) {
+            if (!c) return false;
+            if (!isClientMensal(c) && c.archivedAvulsa === true) return false;
+            return true;
         }
 
-        function numberToBRLWords(value) {
-            var num = Math.max(0, Number(value) || 0);
-            var reais = Math.floor(num);
-            var centavos = Math.round((num - reais) * 100);
-            var u = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
-            var dez = ['dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
-            var d = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
-            var c = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
-            function chunk(n) {
-                if (n === 0) return '';
-                if (n === 100) return 'cem';
-                var parts = [];
-                var h = Math.floor(n / 100), rem = n % 100;
-                if (h > 0) parts.push(c[h]);
-                if (rem >= 10 && rem <= 19) parts.push(dez[rem - 10]);
-                else {
-                    var t = Math.floor(rem / 10), o = rem % 10;
-                    if (t > 0) parts.push(d[t]);
-                    if (o > 0) parts.push(u[o]);
+        function getClientLowHomeItems(c) {
+            if (!isClientProductsMode(c) || !Array.isArray(c.clientStock)) return [];
+            return c.clientStock.filter(function(item) {
+                var cat = CLIENT_HOME_CATALOG.find(function(x) { return x.id === item.id; });
+                var minQty = cat ? cat.min : 0.5;
+                return (parseFloat(item.qty) || 0) <= minQty;
+            });
+        }
+
+        function buildInitialAnnualMonths(planType, startDateISO, isPaidNow) {
+            var arr = [];
+            var startMonth = 0;
+            if (startDateISO && String(startDateISO).indexOf('-') !== -1) {
+                var parts = String(startDateISO).split('-');
+                startMonth = Math.max(0, Math.min(11, (parseInt(parts[1], 10) || 1) - 1));
+            }
+            var curMonth = new Date().getMonth();
+            for (var i = 0; i < 12; i++) {
+                if (planType === 'avulsa') {
+                    arr.push(i === startMonth ? (isPaidNow ? 'paid' : 'overdue') : 'na');
+                } else if (i < startMonth) {
+                    arr.push('na');
+                } else if (i === curMonth) {
+                    arr.push(isPaidNow ? 'paid' : 'overdue');
+                } else {
+                    arr.push('na');
                 }
-                return parts.join(' e ');
             }
-            function fullInt(n) {
-                if (n === 0) return 'zero';
-                var mil = Math.floor(n / 1000), rest = n % 1000;
-                var p = [];
-                if (mil > 0) p.push(mil === 1 ? 'mil' : chunk(mil) + ' mil');
-                if (rest > 0) p.push(chunk(rest));
-                return p.join(mil > 0 && rest > 0 && rest < 100 ? ' e ' : ' ');
-            }
-            var out = [];
-            if (reais > 0 || centavos === 0) out.push(fullInt(reais) + ' ' + (reais === 1 ? 'real' : 'reais'));
-            if (centavos > 0) out.push(chunk(centavos) + ' ' + (centavos === 1 ? 'centavo' : 'centavos'));
-            return out.join(' e ');
+            return arr;
+        }
+
+        function numberToBRLWords(val) {
+            var num = Math.round((Number(val) || 0) * 100);
+            var reais = Math.floor(num / 100);
+            var cents = num % 100;
+            return reais + ' reais' + (cents > 0 ? ' e ' + cents + ' centavos' : '');
         }
 
         function crc16CCITT(str) {
             var crc = 0xffff;
             for (var i = 0; i < str.length; i++) {
                 crc ^= str.charCodeAt(i) << 8;
-                for (var j = 0; j < 8; j++) crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+                for (var j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+                }
             }
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
-        function formatEMV(id, val) { return id + String(val.length).padStart(2, '0') + val; }
-        function cleanAscii(str) {
-            return String(str || '').replace(/[áàãâä]/gi, 'A').replace(/[éèêë]/gi, 'E').replace(/[íìîï]/gi, 'I').replace(/[óòõôö]/gi, 'O').replace(/[úùûü]/gi, 'U').replace(/[ç]/gi, 'C').replace(/[^a-zA-Z0-9 ]/g, '').toUpperCase();
-        }
+        function emvField(id, v) { return id + String(v.length).padStart(2, '0') + v; }
         function generatePixPayload(opts) {
             var key = (opts.pixKey || 'pix@piscinasmattei.com.br').trim();
-            var name = cleanAscii(opts.merchantName || 'PISCINAS MATTEI').slice(0, 25) || 'PISCINAS MATTEI';
-            var city = cleanAscii(opts.merchantCity || 'JOINVILLE').slice(0, 15) || 'JOINVILLE';
-            var cleanTx = (opts.txid || 'PMATTEI').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'PMATTEI';
-            var amt = Number(opts.amount || 0).toFixed(2);
-            var mai = formatEMV('26', formatEMV('00', 'br.gov.bcb.pix') + formatEMV('01', key));
-            var raw = formatEMV('00', '01') + mai + formatEMV('52', '0000') + formatEMV('53', '986') + (Number(opts.amount) > 0 ? formatEMV('54', amt) : '') + formatEMV('58', 'BR') + formatEMV('59', name) + formatEMV('60', city) + formatEMV('62', formatEMV('05', cleanTx)) + '6304';
+            var name = (opts.merchantName || 'PISCINAS MATTEI').toUpperCase().slice(0, 25);
+            var city = (opts.merchantCity || 'JOINVILLE').toUpperCase().slice(0, 15);
+            var amt = Number(opts.amount) || 0;
+            var txid = (opts.txid || 'PMATTEI').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'PMATTEI';
+            var mai = emvField('26', emvField('00', 'br.gov.bcb.pix') + emvField('01', key));
+            var raw = emvField('00', '01') + mai + emvField('52', '0000') + emvField('53', '986') +
+                (amt > 0 ? emvField('54', amt.toFixed(2)) : '') + emvField('58', 'BR') +
+                emvField('59', name) + emvField('60', city) + emvField('62', emvField('05', txid)) + '6304';
             return raw + crc16CCITT(raw);
         }
-        function computeQrMatrix(payload, modules) {
-            modules = modules || 25;
-            var arr = [];
-            for (var r0 = 0; r0 < modules; r0++) arr.push(new Array(modules).fill(false));
-            function finder(row0, col0) {
-                for (var r = 0; r < 7; r++) for (var c = 0; c < 7; c++) arr[row0 + r][col0 + c] = (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
-            }
-            finder(0, 0); finder(0, modules - 7); finder(modules - 7, 0);
+
+        function buildPixQrSvg(payload, size) {
+            var modules = 25;
+            var cell = size / modules;
             var hash = 2166136261;
-            for (var i = 0; i < payload.length; i++) { hash ^= payload.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+            for (var i = 0; i < payload.length; i++) {
+                hash ^= payload.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            var rects = '<rect width="' + size + '" height="' + size + '" fill="#ffffff"/>';
+            function isFinder(r, c) {
+                return (r < 7 && c < 7) || (r < 7 && c >= modules - 7) || (r >= modules - 7 && c < 7);
+            }
+            function isFinderDark(r, c) {
+                var lr = r < 7 ? r : r - (modules - 7);
+                var lc = c < 7 ? c : c - (modules - 7);
+                return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+            }
             for (var r = 0; r < modules; r++) {
                 for (var c = 0; c < modules; c++) {
-                    if ((r < 8 && c < 8) || (r < 8 && c >= modules - 8) || (r >= modules - 8 && c < 8)) continue;
-                    arr[r][c] = (((hash >>> ((r + c) % 24)) ^ payload.charCodeAt((r * modules + c) % payload.length) ^ (r * 7 + c * 13)) & 1) === 1;
+                    var dark = false;
+                    if (isFinder(r, c)) dark = isFinderDark(r, c);
+                    else if (!((r < 8 && c < 8) || (r < 8 && c >= modules - 8) || (r >= modules - 8 && c < 8))) {
+                        var ch = payload.charCodeAt((r * modules + c) % payload.length);
+                        dark = (((hash >>> ((r + c) % 24)) ^ ch ^ (r * 7 + c * 13)) & 1) === 1;
+                    }
+                    if (dark) rects += '<rect x="' + (c * cell) + '" y="' + (r * cell) + '" width="' + cell + '" height="' + cell + '" fill="#0f172a"/>';
                 }
             }
-            return arr;
-        }
-        function buildPixQrSvg(payload, size) {
-            size = size || 148;
-            var modules = 25, matrix = computeQrMatrix(payload, modules), cell = size / modules;
-            var rects = '';
-            for (var r = 0; r < modules; r++) for (var c = 0; c < modules; c++) if (matrix[r][c]) rects += '<rect x="' + (c * cell) + '" y="' + (r * cell) + '" width="' + cell + '" height="' + cell + '" fill="#0c4a6e"/>';
-            return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" class="block mx-auto"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/>' + rects + '</svg>';
+            return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' + rects + '</svg>';
         }
 
         function generateInvoiceCardPNG(opts) {
             return new Promise(function(resolve) {
                 try {
-                    var scale = 2, W = 420, H = 660;
                     var canvas = document.createElement('canvas');
-                    canvas.width = W * scale; canvas.height = H * scale;
+                    canvas.width = 600;
+                    canvas.height = 420;
                     var ctx = canvas.getContext('2d');
-                    ctx.scale(scale, scale);
-                    function rr(x, y, w, h, r) {
-                        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-                    }
-                    ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
-                    ctx.save(); rr(14, 14, W - 28, H - 28, 22); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.clip();
-                    ctx.fillStyle = '#0c4a6e'; ctx.fillRect(14, 14, W - 28, 70);
-                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px system-ui, sans-serif'; ctx.textAlign = 'left';
-                    ctx.fillText(opts.company.companyName || 'Piscinas Mattei', 32, 46);
-                    ctx.fillStyle = '#bae6fd'; ctx.font = '11px system-ui, sans-serif';
-                    ctx.fillText('Tel: ' + opts.company.phone + ' • Doc: ' + opts.company.document, 32, 64);
-                    rr(W / 2 - 96, 100, 192, 26, 13); ctx.fillStyle = opts.isPaid ? '#d1fae5' : '#fef3c7'; ctx.fill();
-                    ctx.fillStyle = opts.isPaid ? '#065f46' : '#92400e'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-                    ctx.fillText(opts.isPaid ? '✓ PAGAMENTO CONFIRMADO' : '⏳ AGUARDANDO PAGAMENTO', W / 2, 117);
-                    ctx.fillStyle = '#64748b'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('VALOR A PAGAR', W / 2, 148);
-                    ctx.fillStyle = '#0f172a'; ctx.font = '900 32px system-ui, sans-serif'; ctx.fillText(formatBRL(opts.totalDue), W / 2, 182);
-                    ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Vencimento: Dia ' + (opts.client.dueDay || '10') + ' de ' + opts.monthLabel, W / 2, 204);
-                    rr(32, 220, W - 64, 72, 14); ctx.fillStyle = '#f1f5f9'; ctx.fill();
-                    ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui, sans-serif';
-                    ctx.fillText('Cliente:', 46, 246); ctx.fillText('Chave Pix:', 46, 272);
-                    ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px system-ui, sans-serif';
-                    ctx.fillText(opts.client.name, W - 46, 246); ctx.fillStyle = '#0369a1'; ctx.fillText(opts.company.pixKey, W - 46, 272);
-                    var modules = 25, matrix = computeQrMatrix(opts.brCode, modules), qrInner = 160, cell = qrInner / modules;
-                    var qx = W / 2 - qrInner / 2, qy = 320;
-                    ctx.fillStyle = '#0c4a6e';
-                    for (var r = 0; r < modules; r++) for (var c = 0; c < modules; c++) if (matrix[r][c]) ctx.fillRect(qx + c * cell, qy + r * cell, cell + 0.3, cell + 0.3);
-                    ctx.fillStyle = '#475569'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
-                    ctx.fillText(opts.brCode.slice(0, 52), W / 2, 514);
-                    ctx.fillText(opts.brCode.slice(52, 104), W / 2, 530);
-                    ctx.fillText(opts.brCode.slice(104, 156), W / 2, 546);
-                    ctx.restore();
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(0, 0, 600, 95);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 22px sans-serif';
+                    ctx.fillText(opts.company.companyName || 'Piscinas Mattei', 24, 42);
+                    ctx.font = '13px sans-serif';
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillText('Pix: ' + (opts.company.pixKey || ''), 24, 68);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 95, 600, 325);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 18px sans-serif';
+                    ctx.fillText('Cliente: ' + (opts.client.name || ''), 24, 138);
+                    ctx.font = 'bold 34px sans-serif';
+                    ctx.fillStyle = '#0284c7';
+                    ctx.fillText(formatBRL(opts.totalDue), 24, 190);
+                    ctx.font = '14px sans-serif';
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('Referência: ' + (opts.monthLabel || '') + ' • Venc. dia ' + (opts.client.dueDay || '10'), 24, 224);
+                    ctx.font = '11px monospace';
+                    ctx.fillText((opts.brCode || '').slice(0, 62), 24, 270);
+                    ctx.fillText((opts.brCode || '').slice(62, 124), 24, 288);
                     canvas.toBlob(function(b) { resolve(b); }, 'image/png');
                 } catch (e) { resolve(null); }
             });
@@ -2280,59 +2264,41 @@
         function generateReceiptPNG(opts) {
             return new Promise(function(resolve) {
                 try {
-                    var scale = 2, W = 440, H = 560;
                     var canvas = document.createElement('canvas');
-                    canvas.width = W * scale; canvas.height = H * scale;
+                    canvas.width = 600;
+                    canvas.height = 380;
                     var ctx = canvas.getContext('2d');
-                    ctx.scale(scale, scale);
-                    function rr(x, y, w, h, r) {
-                        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-                    }
-                    ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
-                    ctx.save(); rr(14, 14, W - 28, H - 28, 22); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.clip();
-                    ctx.fillStyle = '#065f46'; ctx.fillRect(14, 14, W - 28, 72);
-                    ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'left';
-                    ctx.fillText((opts.company.companyName || 'Piscinas Mattei').toUpperCase(), 32, 46);
-                    ctx.fillStyle = '#a7f3d0'; ctx.font = '11px system-ui, sans-serif';
-                    ctx.fillText('CNPJ/CPF: ' + opts.company.document + ' • Tel: ' + opts.company.phone, 32, 66);
-                    ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '900 12px monospace';
-                    ctx.fillText(opts.receiptNum, W - 32, 46); ctx.font = '11px system-ui, sans-serif'; ctx.fillText(opts.dateStr, W - 32, 66);
-                    rr(W / 2 - 86, 106, 172, 26, 13); ctx.fillStyle = '#d1fae5'; ctx.fill();
-                    ctx.textAlign = 'center'; ctx.fillStyle = '#065f46'; ctx.font = '900 11px system-ui, sans-serif';
-                    ctx.fillText('✓ PAGO / QUITADO', W / 2, 123);
-                    ctx.fillStyle = '#64748b'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('VALOR RECEBIDO', W / 2, 154);
-                    ctx.fillStyle = '#0f172a'; ctx.font = '900 32px system-ui, sans-serif'; ctx.fillText(formatBRL(opts.amount), W / 2, 188);
-                    rr(32, 208, W - 64, 160, 14); ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.strokeStyle = '#e2e8f0'; ctx.stroke();
-                    ctx.textAlign = 'left'; ctx.fillStyle = '#1e293b'; ctx.font = '12px system-ui, sans-serif';
-                    ctx.fillText('Recebemos de: ' + opts.clientName, 46, 238);
-                    ctx.fillText('Referência: ' + opts.reference, 46, 264);
-                    ctx.fillText('Forma: ' + opts.method, 46, 290);
-                    ctx.fillText('Extenso: (' + numberToBRLWords(opts.amount) + ')', 46, 316);
-                    ctx.fillStyle = '#065f46'; ctx.font = 'bold 11px system-ui, sans-serif';
-                    ctx.fillText('Quitação plena, geral e irrevogável.', 46, 348);
-                    ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(W / 2 - 100, 456); ctx.lineTo(W / 2 + 100, 456); ctx.stroke();
-                    ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.font = '900 12px system-ui, sans-serif';
-                    ctx.fillText(opts.company.companyName || 'Piscinas Mattei', W / 2, 474);
-                    ctx.restore();
+                    ctx.fillStyle = '#059669';
+                    ctx.fillRect(0, 0, 600, 88);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 22px sans-serif';
+                    ctx.fillText((opts.company.companyName || 'Piscinas Mattei') + ' • RECIBO ' + (opts.receiptNum || ''), 24, 52);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 88, 600, 292);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 32px sans-serif';
+                    ctx.fillText(formatBRL(opts.amount), 24, 145);
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText('Recebemos de: ' + (opts.clientName || ''), 24, 190);
+                    ctx.fillText('Referência: ' + (opts.reference || ''), 24, 222);
+                    ctx.fillText('Forma: ' + (opts.method || 'Pix') + ' • Data: ' + (opts.dateStr || ''), 24, 254);
                     canvas.toBlob(function(b) { resolve(b); }, 'image/png');
                 } catch (e) { resolve(null); }
             });
         }
 
         function compressImageFile(file, maxW, quality) {
-            maxW = maxW || 720;
-            quality = quality || 0.72;
             return new Promise(function(resolve) {
                 var reader = new FileReader();
                 reader.onload = function(ev) {
                     var img = new Image();
                     img.onload = function() {
                         var canvas = document.createElement('canvas');
-                        var ratio = Math.min(1, maxW / img.width);
+                        var ratio = Math.min(1, (maxW || 640) / img.width);
                         canvas.width = img.width * ratio;
                         canvas.height = img.height * ratio;
                         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
+                        resolve(canvas.toDataURL('image/jpeg', quality || 0.72));
                     };
                     img.src = ev.target.result;
                 };
@@ -2340,270 +2306,161 @@
             });
         }
 
-        // ---------------------------------------------------------------------
-        // 5. PORTAL VIP SYNC (REST FIRESTORE + CACHE LOCAL) & RECIBO AUTOMÁTICO
-        // ---------------------------------------------------------------------
-        function generatePortalToken() {
-            return 'mattei-' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-5);
-        }
-
         function getPortalShareUrl(token) {
-            var customBase = (companyProfile.portalBaseUrl || '').trim().replace(/\/+$/, '');
-            if (customBase) return customBase + '/cliente.html?token=' + encodeURIComponent(token);
-            var href = window.location.href.split('?')[0].split('#')[0];
-            if (href.indexOf('http') === 0) {
-                var baseDir = href.endsWith('/') ? href : href.replace(/\/[^/]*$/, '/');
-                return baseDir + 'cliente.html?token=' + encodeURIComponent(token);
+            var base = (companyProfile.portalBaseUrl || '').trim();
+            if (!base) {
+                var loc = window.location.href.split('?')[0].split('#')[0];
+                base = loc.replace(/index\.html$/i, 'cliente.html');
+                if (base.indexOf('cliente.html') === -1) {
+                    base = base.replace(/\/$/, '') + '/cliente.html';
+                }
+            } else {
+                base = base.replace(/\/$/, '') + '/cliente.html';
             }
-            return 'cliente.html?token=' + encodeURIComponent(token);
+            return base + '?token=' + encodeURIComponent(token);
         }
 
         function buildPortalPublicPayload(c) {
             var visits = Array.isArray(c.portalVisits) ? c.portalVisits : [];
-            var hasVisits = visits.length > 0;
-            var latestVisit = hasVisits ? visits[0] : null;
-            var statusText = latestVisit
-                ? (latestVisit.status || 'Piscina Liberada para Uso Banho')
-                : 'Aguardando 1ª Visita Técnica';
-            var statusCode = !latestVisit
-                ? 'aguardar'
-                : statusText.indexOf('Decantação') !== -1 || statusText.indexOf('Tratamento') !== -1
-                ? 'tratamento'
-                : statusText.indexOf('Aguardar') !== -1 ? 'aguardar' : 'liberada';
+            var latest = visits[0] || null;
+            var paid = isClientPaid(c);
+            var monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            var capMonth = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
 
-            var homeStock = isClientProductsMode(c)
-                ? getClientHomeStock(c).map(function(it) {
-                    var cat = CLIENT_HOME_CATALOG.find(function(x) { return x.id === it.id; });
-                    var minVal = cat ? cat.min : 0.5;
-                    return { name: it.name, qty: it.qty, unit: it.unit, low: (parseFloat(it.qty) || 0) <= minVal };
-                })
-                : [];
-
-            var monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-            var capMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
-            var digitsPhone = (companyProfile.phone || '5547996552666').replace(/\D/g, '');
-            var waNumber = digitsPhone.indexOf('55') === 0 ? digitsPhone : '55' + digitsPhone;
+            var statusCode = 'liberada';
+            var statusTitle = '🟢 Piscina Liberada para Uso Banho';
+            var statusDesc = 'Água cristalina, sanitizada e dentro dos parâmetros ideais.';
+            if (!latest) {
+                statusTitle = '🔵 Aguardando 1ª Visita Técnica';
+                statusDesc = 'Assim que a primeira limpeza ou análise for realizada, o relatório aparecerá aqui.';
+            } else if (latest.status && latest.status.indexOf('Decantação') !== -1) {
+                statusCode = 'tratamento';
+                statusTitle = '🔴 Em Decantação / Tratamento (Aguardar 12h)';
+                statusDesc = 'Produto decantador ou choque em ação. Aguarde a aspiração de fundo.';
+            } else if (latest.status && latest.status.indexOf('Aguardar') !== -1) {
+                statusCode = 'aguardar';
+                statusTitle = '🟡 Aguardar 4h de Recirculação';
+                statusDesc = 'Produtos aplicados em homogeneização.';
+            }
 
             return {
-                updatedAt: Date.now(),
                 company: {
                     companyName: companyProfile.companyName || 'Piscinas Mattei',
                     phone: companyProfile.phone || '(47) 99655-2666',
-                    whatsapp: waNumber,
-                    document: companyProfile.document || '58.318.451/0001-72',
+                    whatsapp: '55' + (companyProfile.phone || '47996552666').replace(/\D/g, ''),
+                    document: companyProfile.document || '',
                     city: companyProfile.city || 'Joinville',
-                    pixKey: companyProfile.pixKey || 'pix@piscinasmattei.com.br'
+                    pixKey: companyProfile.pixKey || ''
                 },
                 client: {
                     name: c.name || 'Cliente',
                     address: c.address || '',
-                    phone: c.phone || '',
-                    cpf: c.cpf || '',
-                    planType: c.planType || 'mensal',
-                    volume: Number(c.volume) || 25000,
+                    volume: c.volume || 25000,
                     surface: c.surface || 'Azulejo / Pastilha',
                     system: c.system || 'Cloro Convencional',
+                    planType: c.planType || 'mensal',
                     visitDay: c.day || 'Segunda',
                     dueDay: c.dueDay || '10',
                     price: parseFloat(c.price) || 0,
                     productMode: c.productMode || 'mattei',
-                    contractDate: c.contractDate || new Date().toLocaleDateString('pt-BR'),
-                    contractNotes: c.notes || '',
+                    contractDate: formatDateBR(c.startDate || toISODate(new Date())),
                     contractSigned: Boolean(c.contractSigned),
                     contractSignedAt: c.contractSignedAt || '',
                     contractSignatureDataUrl: c.contractSignatureDataUrl || ''
                 },
                 bathingStatus: {
                     code: statusCode,
-                    title: statusText,
-                    description: latestVisit
-                        ? (latestVisit.notes || 'Água tratada, cristalina e dentro dos parâmetros ideais.')
-                        : 'Cadastro ativado! Assim que a primeira limpeza ou laudo técnico for realizado, os dados aparecerão aqui.',
-                    updatedAt: latestVisit ? (latestVisit.date || 'Atualizado recentemente') : 'Aguardando 1º atendimento',
-                    pumpHours: '6 horas/dia (Verão)'
+                    title: statusTitle,
+                    description: statusDesc,
+                    updatedAt: latest ? latest.date : 'Cadastro ativo',
+                    pumpHours: '6 horas/dia'
                 },
-                latestParams: latestVisit ? {
+                latestParams: latest ? {
                     hasReading: true,
-                    ph: parseFloat(latestVisit.ph) || 7.4,
-                    cloro: parseFloat(latestVisit.cl) || 2.0,
-                    alcalinidade: parseFloat(latestVisit.alk) || 100,
-                    cianurico: parseFloat(latestVisit.cya) || 40,
-                    temperatura: parseFloat(latestVisit.temp) || 27
+                    ph: latest.ph || 7.4,
+                    cloro: latest.cl || 2.0,
+                    alcalinidade: latest.alk || 100,
+                    cianurico: latest.cya || 40,
+                    temperatura: latest.temp || 27
                 } : { hasReading: false },
-                homeStock: homeStock,
-                visits: visits,
+                homeStock: isClientProductsMode(c) && Array.isArray(c.clientStock)
+                    ? c.clientStock.map(function(s) {
+                        var cat = CLIENT_HOME_CATALOG.find(function(x) { return x.id === s.id; });
+                        return { name: s.name, qty: s.qty, unit: s.unit, low: (parseFloat(s.qty) || 0) <= (cat ? cat.min : 0.5) };
+                    })
+                    : [],
                 billing: {
                     monthLabel: capMonth,
                     dueDay: c.dueDay || '10',
                     amount: parseFloat(c.price) || 0,
-                    paid: isClientPaid(c)
+                    paid: paid
                 },
-                receipts: Array.isArray(c.portalReceipts) ? c.portalReceipts : []
+                receipts: Array.isArray(c.portalReceipts) ? c.portalReceipts : [],
+                visits: visits.map(function(v) {
+                    return {
+                        id: v.id,
+                        date: v.date,
+                        summary: v.summary || 'Atendimento técnico realizado.',
+                        services: Array.isArray(v.services) ? v.services : [],
+                        productsApplied: v.productsApplied || '',
+                        photoBefore: v.photoBefore || '',
+                        photoAfter: v.photoAfter || ''
+                    };
+                })
             };
         }
 
-        function syncClientPortal(clientObj) {
-            if (!clientObj || !clientObj.id) return Promise.resolve(null);
-            var token = clientObj.portalToken;
-            if (!token) {
-                token = generatePortalToken();
-                clients = clients.map(function(x) { return x.id === clientObj.id ? Object.assign({}, x, { portalToken: token }) : x; });
-                persistLocalState();
-            }
-            var merged = Object.assign({}, clientObj, { portalToken: token });
-            var payload = buildPortalPublicPayload(merged);
-            store.set('pm_portal_cache_' + token, JSON.stringify(payload));
-            return pushPortalDocREST(token, payload).then(function(ok) {
-                return { token: token, url: getPortalShareUrl(token), syncedCloud: ok };
+        function syncClientPortal(c) {
+            if (!c) return Promise.resolve(null);
+            var token = c.portalToken || ('vip_' + c.id);
+            if (!c.portalToken) c.portalToken = token;
+            var payload = buildPortalPublicPayload(c);
+            return pushPortalDocREST(token, payload).then(function() {
+                return { token: token, url: getPortalShareUrl(token) };
             });
         }
 
-        var portalBatchTimer = null;
+        var syncAllTimer = null;
         function syncAllClientPortals() {
-            clearTimeout(portalBatchTimer);
-            var queue = clients.slice();
-            function next() {
-                if (queue.length === 0) return;
-                var item = queue.shift();
-                syncClientPortal(item).finally(function() {
-                    portalBatchTimer = setTimeout(next, 120);
-                });
-            }
-            portalBatchTimer = setTimeout(next, 150);
-        }
-
-        function buildAutoReceiptForClient(clientObj, opts) {
-            opts = opts || {};
-            receiptSeq += 1;
-            persistLocalState();
-            var receiptNum = '#REC-' + new Date().getFullYear() + '-' + String(receiptSeq).padStart(4, '0');
-            var todayStr = new Date().toLocaleDateString('pt-BR');
-            var monthYear = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-            var capMonthYear = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
-            var amount = opts.amount !== undefined ? parseFloat(opts.amount) : (parseFloat(clientObj.price) || 0);
-            var method = opts.method || 'Pix';
-            var reference = opts.reference || ((isClientMensal(clientObj) ? 'Manutenção Mensal' : 'Visita Avulsa') + ' - ' + capMonthYear);
-            var cycleKey = opts.cycleKey || (clientObj.id + '_' + new Date().getFullYear() + '_' + (new Date().getMonth() + 1));
-            return {
-                id: 'rec_' + Date.now(),
-                num: receiptNum,
-                cycleKey: cycleKey,
-                date: todayStr,
-                amount: amount,
-                amountWords: numberToBRLWords(amount),
-                method: method,
-                reference: reference,
-                status: 'PAGO'
-            };
-        }
-
-        function buildInitialAnnualMonths(planType, startDateISO, isPaidNow) {
-            var now = new Date();
-            var curYear = now.getFullYear();
-            var curMonth = now.getMonth();
-            var arr = new Array(12).fill('na');
-            if (planType !== 'mensal') {
-                arr[curMonth] = isPaidNow ? 'paid' : 'overdue';
-                return arr;
-            }
-            var startYear = curYear;
-            var startMonth = curMonth;
-            if (startDateISO && String(startDateISO).indexOf('-') !== -1) {
-                var parts = String(startDateISO).split('-');
-                startYear = parseInt(parts[0], 10) || curYear;
-                startMonth = Math.max(0, Math.min(11, (parseInt(parts[1], 10) || (curMonth + 1)) - 1));
-            }
-            var firstActiveIdx = startYear < curYear ? 0 : (startYear > curYear ? 12 : startMonth);
-            for (var i = firstActiveIdx; i <= curMonth; i++) {
-                arr[i] = (i === curMonth) ? (isPaidNow ? 'paid' : 'overdue') : 'overdue';
-            }
-            return arr;
-        }
-
-        function isClientActiveInCurrentFinanceCycle(c) {
-            if (!isClientMensal(c)) {
-                return !c.archivedAvulsa;
-            }
-            if (c.startDate && String(c.startDate).indexOf('-') !== -1) {
-                var now = new Date();
-                var parts = String(c.startDate).split('-');
-                var sy = parseInt(parts[0], 10);
-                var sm = parseInt(parts[1], 10) - 1;
-                if (sy > now.getFullYear() || (sy === now.getFullYear() && sm > now.getMonth())) {
-                    return false;
+            clearTimeout(syncAllTimer);
+            syncAllTimer = setTimeout(function() {
+                var idx = 0;
+                function next() {
+                    if (idx >= clients.length) return;
+                    var item = clients[idx++];
+                    syncClientPortal(item).finally(function() {
+                        setTimeout(next, 120);
+                    });
                 }
-            }
-            return true;
+                next();
+            }, 350);
         }
 
-        function markClientPaidWithAutoReceipt(clientObj, opts) {
-            if (!clientObj || !clientObj.id) return Promise.resolve(null);
-            opts = opts || {};
-            var currentMonthIdx = new Date().getMonth();
-            var cycleKey = opts.cycleKey || (clientObj.id + '_' + new Date().getFullYear() + '_' + (currentMonthIdx + 1));
-            var existingRecs = Array.isArray(clientObj.portalReceipts) ? clientObj.portalReceipts : [];
-            var alreadyExists = existingRecs.find(function(r) { return r.cycleKey === cycleKey; });
-            var receiptObj = alreadyExists || buildAutoReceiptForClient(clientObj, Object.assign({}, opts, { cycleKey: cycleKey }));
-            var updatedReceipts = alreadyExists ? existingRecs : [receiptObj].concat(existingRecs).slice(0, 15);
-
-            var arr = Array.isArray(clientObj.annualMonths) && clientObj.annualMonths.length === 12
-                ? clientObj.annualMonths.slice()
-                : buildInitialAnnualMonths(clientObj.planType || 'mensal', clientObj.startDate, true);
-            arr[currentMonthIdx] = 'paid';
-
-            return updateClientRecord(clientObj.id, {
-                paid: true,
-                payment: 'Pago',
-                archivedAvulsa: false,
-                annualMonths: arr,
-                portalReceipts: updatedReceipts
-            }).then(function() {
-                showToast('Pago! Recibo ' + receiptObj.num + ' gerado no Portal VIP.');
-                return receiptObj;
-            });
-        }
-
-        function reverseClientPaymentAndReceipt(clientObj, customCycleKey) {
-            if (!clientObj || !clientObj.id) return Promise.resolve();
-            var currentMonthIdx = new Date().getMonth();
-            var cycleKey = customCycleKey || (clientObj.id + '_' + new Date().getFullYear() + '_' + (currentMonthIdx + 1));
-            var filteredReceipts = (Array.isArray(clientObj.portalReceipts) ? clientObj.portalReceipts : [])
-                .filter(function(r) { return r.cycleKey !== cycleKey; });
-            var arr = Array.isArray(clientObj.annualMonths) && clientObj.annualMonths.length === 12
-                ? clientObj.annualMonths.slice()
-                : buildInitialAnnualMonths(clientObj.planType || 'mensal', clientObj.startDate, false);
-            arr[currentMonthIdx] = 'overdue';
-
-            return updateClientRecord(clientObj.id, {
-                paid: false,
-                payment: 'Pendente',
-                annualMonths: arr,
-                portalReceipts: filteredReceipts
-            }).then(function() {
-                showToast('Pagamento estornado e recibo removido do Portal VIP.');
-            });
-        }
-
-        function createClientRecord(data) {
-            var token = generatePortalToken();
-            var newObj = Object.assign({ id: 'cli_' + Date.now(), portalToken: token }, data);
-            clients.push(newObj);
+        function createClientRecord(payload) {
+            var newId = 'cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            var newClient = Object.assign({ id: newId, portalToken: 'vip_' + newId, portalVisits: [], portalReceipts: [] }, payload);
+            clients.unshift(newClient);
             persistLocalState();
             refreshAllViews();
-            pushClientDocToCloud(newObj);
-            return syncClientPortal(newObj);
+            pushClientDocToCloud(newClient);
+            syncClientPortal(newClient);
+            return Promise.resolve(newClient);
         }
 
-        function updateClientRecord(id, updates) {
-            clients = clients.map(function(c) { return c.id === id ? Object.assign({}, c, updates) : c; });
+        function updateClientRecord(id, patch) {
+            var found = null;
+            clients = clients.map(function(c) {
+                if (c.id !== id) return c;
+                found = Object.assign({}, c, patch);
+                return found;
+            });
             persistLocalState();
             refreshAllViews();
-            var updatedObj = clients.find(function(c) { return c.id === id; });
-            if (updatedObj) {
-                pushClientDocToCloud(updatedObj);
-                return syncClientPortal(updatedObj);
+            if (found) {
+                pushClientDocToCloud(found);
+                syncClientPortal(found);
             }
-            return Promise.resolve();
+            return Promise.resolve(found);
         }
 
         function deleteClientRecord(id) {
@@ -2611,35 +2468,92 @@
             persistLocalState();
             refreshAllViews();
             deleteClientDocFromCloud(id);
-            return Promise.resolve();
+            return Promise.resolve(true);
         }
 
-        // ---------------------------------------------------------------------
-        // 6. ENTRADA NO APLICATIVO (INSTANTÂNEA + SINCRONIZAÇÃO NUVEM)
-        // ---------------------------------------------------------------------
+        function markClientPaidWithAutoReceipt(c) {
+            if (!c) return Promise.resolve(null);
+            var now = new Date();
+            var cycleKey = c.id + '_' + now.getFullYear() + '_' + (now.getMonth() + 1);
+            var monthYear = now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            var capMonth = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
+            var receipts = Array.isArray(c.portalReceipts) ? c.portalReceipts.slice() : [];
+            var existing = receipts.find(function(r) { return r.cycleKey === cycleKey; });
+
+            if (!existing) {
+                receiptSeq += 1;
+                existing = {
+                    id: 'rec_' + Date.now(),
+                    cycleKey: cycleKey,
+                    num: '#REC-' + now.getFullYear() + '-' + String(receiptSeq).padStart(4, '0'),
+                    date: now.toLocaleDateString('pt-BR'),
+                    amount: parseFloat(c.price) || 0,
+                    amountWords: numberToBRLWords(c.price),
+                    method: 'Pix',
+                    reference: (isClientMensal(c) ? 'Manutenção Mensal - ' : 'Limpeza Avulsa - ') + capMonth,
+                    status: 'PAGO'
+                };
+                receipts.unshift(existing);
+            }
+
+            var arr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
+                ? c.annualMonths.slice()
+                : buildInitialAnnualMonths(c.planType || 'mensal', c.startDate, true);
+            arr[now.getMonth()] = 'paid';
+
+            return updateClientRecord(c.id, {
+                paid: true,
+                payment: 'Pago',
+                annualMonths: arr,
+                portalReceipts: receipts.slice(0, 24)
+            }).then(function() {
+                showToast('Quitado! Recibo ' + existing.num + ' enviado ao Portal VIP.');
+                return existing;
+            });
+        }
+
+        function reverseClientPaymentAndReceipt(c) {
+            if (!c) return Promise.resolve(null);
+            var now = new Date();
+            var cycleKey = c.id + '_' + now.getFullYear() + '_' + (now.getMonth() + 1);
+            var receipts = (Array.isArray(c.portalReceipts) ? c.portalReceipts : []).filter(function(r) { return r.cycleKey !== cycleKey; });
+            var arr = Array.isArray(c.annualMonths) && c.annualMonths.length === 12
+                ? c.annualMonths.slice()
+                : buildInitialAnnualMonths(c.planType || 'mensal', c.startDate, false);
+            arr[now.getMonth()] = 'overdue';
+
+            return updateClientRecord(c.id, {
+                paid: false,
+                payment: 'Pendente',
+                annualMonths: arr,
+                portalReceipts: receipts
+            }).then(function() {
+                showToast('Pagamento estornado.');
+            });
+        }
+
         function updateSyncStatusUI() {
+            var titleEl = document.getElementById('header-company-title');
+            if (titleEl) titleEl.textContent = companyProfile.companyName || 'Piscinas Mattei';
             var dot = document.getElementById('sync-dot');
             var cfgStatus = document.getElementById('cfg-sync-status');
             var cfgEmail = document.getElementById('cfg-user-email');
-            var headerTitle = document.getElementById('header-company-title');
-            if (headerTitle) headerTitle.textContent = companyProfile.companyName || 'Piscinas Mattei';
-
-            if (cloudSession && cloudSession.email && navigator.onLine) {
+            if (cloudSession && cloudSession.email) {
                 if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2';
-                if (cfgStatus) cfgStatus.textContent = 'Firebase Conectado';
-                if (cfgEmail) cfgEmail.textContent = cloudSession.email;
-            } else if (cloudSession && cloudSession.email) {
-                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 ring-2';
-                if (cfgStatus) cfgStatus.textContent = 'Offline (Sincronizará ao voltar)';
+                if (cfgStatus) cfgStatus.textContent = 'Firebase Online';
                 if (cfgEmail) cfgEmail.textContent = cloudSession.email;
             } else {
-                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0 ring-2';
-                if (cfgStatus) cfgStatus.textContent = 'Modo Local (Sem Login)';
-                if (cfgEmail) cfgEmail.textContent = 'Dados salvos apenas neste aparelho';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0 ring-2';
+                if (cfgStatus) cfgStatus.textContent = 'Desconectado';
+                if (cfgEmail) cfgEmail.textContent = 'Faça login com sua conta Firebase';
             }
         }
 
         function enterAppShell() {
+            if (!cloudSession || !cloudSession.email || !cloudSession.idToken) {
+                showLoginScreen();
+                return;
+            }
             var loginEl = document.getElementById('login-screen');
             var shellEl = document.getElementById('app-shell');
             if (loginEl) loginEl.classList.add('hidden');
@@ -2648,14 +2562,10 @@
             refreshAllViews();
 
             clearInterval(cloudSyncPollTimer);
-            if (cloudSession && cloudSession.email) {
+            pullAllFromFirestore(true);
+            cloudSyncPollTimer = setInterval(function() {
                 pullAllFromFirestore(true);
-                cloudSyncPollTimer = setInterval(function() {
-                    if (navigator.onLine) pullAllFromFirestore(true);
-                }, 45000);
-            } else {
-                syncAllClientPortals();
-            }
+            }, 30000);
         }
 
         function showLoginScreen() {
@@ -2672,18 +2582,11 @@
         });
         window.addEventListener('offline', updateSyncStatusUI);
 
-        if (isLocalMode || (cloudSession && cloudSession.email)) {
+        if (cloudSession && cloudSession.email && cloudSession.idToken) {
             enterAppShell();
         } else {
             showLoginScreen();
         }
-
-        on('btn-local-mode', 'click', function() {
-            isLocalMode = true;
-            store.set('pm_local_mode', 'true');
-            enterAppShell();
-            showToast('Modo Local ativo!');
-        });
 
         on('login-form', 'submit', function(e) {
             e.preventDefault();
@@ -2692,7 +2595,7 @@
             var email = document.getElementById('login-email').value.trim();
             var pass = document.getElementById('login-password').value;
             var btn = document.getElementById('btn-login-submit');
-            if (btn) btn.textContent = 'Autenticando...';
+            if (btn) btn.textContent = 'Conectando ao Firebase...';
 
             fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(FIREBASE_API_KEY), {
                 method: 'POST',
@@ -2710,20 +2613,23 @@
                         expiresAt: Date.now() + ((parseInt(data.expiresIn, 10) || 3600) * 1000)
                     };
                     store.set('pm_cloud_session', JSON.stringify(cloudSession));
-                    isLocalMode = false;
                     store.remove('pm_local_mode');
                     enterAppShell();
                     showToast('Conectado ao Firebase!');
                 } else {
-                    document.getElementById('login-alert-msg').textContent = 'E-mail ou senha inválidos.';
+                    var errCode = (data && data.error && data.error.message) ? data.error.message : 'E-mail ou senha inválidos.';
+                    var friendlyMsg = errCode === 'INVALID_LOGIN_CREDENTIALS' || errCode === 'INVALID_PASSWORD' || errCode === 'EMAIL_NOT_FOUND'
+                        ? 'E-mail ou senha incorretos no Firebase.'
+                        : 'Erro Firebase: ' + errCode;
+                    document.getElementById('login-alert-msg').textContent = friendlyMsg;
                     alertEl.className = 'p-3 rounded-xl text-xs font-semibold border bg-rose-100 text-rose-700 border-rose-300';
                     alertEl.classList.remove('hidden');
                 }
             })
             .catch(function() {
                 if (btn) btn.textContent = 'Entrar na Nuvem';
-                document.getElementById('login-alert-msg').textContent = 'Sem conexão. Use o Modo Local abaixo.';
-                alertEl.className = 'p-3 rounded-xl text-xs font-semibold border bg-amber-50 text-amber-900 border-amber-200';
+                document.getElementById('login-alert-msg').textContent = 'Sem conexão com a internet. Conecte-se para acessar o Firebase.';
+                alertEl.className = 'p-3 rounded-xl text-xs font-semibold border bg-rose-100 text-rose-700 border-rose-300';
                 alertEl.classList.remove('hidden');
             });
         });
@@ -4674,17 +4580,12 @@
         });
 
         on('btn-cfg-force-sync', 'click', function() {
-            if (!cloudSession || !cloudSession.email) {
-                showToast('Faça login com seu e-mail para sincronizar com o Firebase.');
-                return;
-            }
             showToast('Sincronizando com Firebase...');
             pullAllFromFirestore(false);
         });
 
         on('btn-cfg-logout', 'click', function() {
             window.closeAllModals();
-            isLocalMode = false;
             cloudSession = null;
             store.remove('pm_local_mode');
             store.remove('pm_cloud_session');
