@@ -465,12 +465,10 @@
                         <span class="text-base leading-none">⏱️</span>
                         <span id="timer-badge-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400"></span>
                     </button>
-
-                    <button type="button" id="btn-header-privacy" title="Lucro Blindado (Modo Ajudante)" class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center transition">
+                    <button type="button" id="btn-header-privacy" title="Lucro Blindado" class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center transition">
                         <span id="privacy-icon" class="text-base leading-none">👁️</span>
                     </button>
-
-                    <button type="button" id="btn-header-settings" title="Configurações e Backup" class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center transition">
+                    <button type="button" id="btn-header-settings" title="Configurações" class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center transition">
                         <span class="text-base leading-none">⚙️</span>
                     </button>
                 </div>
@@ -1146,14 +1144,14 @@
                 <p class="text-[11px] font-bold text-slate-500">Link Exclusivo do Cliente (Sem Senha):</p>
                 <p id="vip-modal-url" class="text-xs font-mono text-pool-700 dark:text-pool-300 break-all select-all"></p>
             </div>
-
-            <div class="space-y-2">
-                <button type="button" id="btn-vip-send-whatsapp" class="w-full py-3 bg-[#25D366] text-white font-extrabold text-xs rounded-xl shadow-sm">
-                    📲 Enviar Link Portal VIP no WhatsApp
-                </button>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" id="btn-vip-copy-link" class="py-2.5 bg-pool-600 text-white font-extrabold text-xs rounded-xl">📋 Copiar Link</button>
-                    <button type="button" id="btn-vip-preview" class="py-2.5 bg-slate-900 dark:bg-[#1e293b] text-white font-extrabold text-xs rounded-xl">👁️ Abrir Portal</button>
+            <div class="p-3 bg-slate-50 dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-[#334155] flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p id="cfg-sync-status" class="font-extrabold">Modo Local Ativo</p>
+                    <p id="cfg-user-email" class="text-[11px] text-slate-500 truncate">Dados salvos neste dispositivo</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-cfg-force-sync" class="px-2.5 py-1.5 rounded-xl bg-pool-600 text-white font-extrabold">🔄 Sincronizar</button>
+                    <button type="button" id="btn-cfg-logout" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">Sair</button>
                 </div>
             </div>
         </div>
@@ -1554,21 +1552,181 @@
     (function() {
         'use strict';
 
-        // ---------------------------------------------------------------------
-        // 1. STORAGE SEGURO & CONTROLE GLOBAL DE MODAIS
-        // ---------------------------------------------------------------------
+        var memStore = {};
         var store = {
-            get: function(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-            set: function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
-            remove: function(k) { try { localStorage.removeItem(k); } catch (e) {} }
+            get: function(k) {
+                try { return window.localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
+            },
+            set: function(k, v) {
+                try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+                memStore[k] = String(v);
+            },
+            remove: function(k) {
+                try { window.localStorage.removeItem(k); } catch (e) {}
+                delete memStore[k];
+            }
         };
 
-        var resetCacheBtn = document.getElementById('btn-reset-corrupted-cache');
-        if (resetCacheBtn) {
-            resetCacheBtn.addEventListener('click', function() {
-                try { localStorage.clear(); } catch (e) {}
-                window.location.reload();
-            });
+        on('btn-reset-corrupted-cache', 'click', function() {
+            try { window.localStorage.clear(); } catch (e) {}
+            memStore = {};
+            window.location.reload();
+        });
+
+        // ---------------------------------------------------------------------
+        // 5. FIREBASE SYNC (CLIENTES + PORTAIS VIP + TOKEN REFRESH AUTOMÁTICO)
+        // ---------------------------------------------------------------------
+        var FIREBASE_API_KEY = "AIzaSyAuaO4lteTGcgiXyro1egTGmOtbE-s-o0k";
+        var FIREBASE_PROJECT_ID = "piscinas-mattei";
+        var FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents';
+        var cloudSyncPollTimer = null;
+
+        function toFirestoreValue(val) {
+            if (val === null || val === undefined) return { nullValue: null };
+            if (typeof val === 'boolean') return { booleanValue: val };
+            if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+            if (typeof val === 'string') return { stringValue: val };
+            if (Array.isArray(val)) return { arrayValue: { values: val.map(toFirestoreValue) } };
+            if (typeof val === 'object') {
+                var fields = {};
+                Object.keys(val).forEach(function(k) {
+                    if (val[k] !== undefined) fields[k] = toFirestoreValue(val[k]);
+                });
+                return { mapValue: { fields: fields } };
+            }
+            return { stringValue: String(val) };
+        }
+
+        function fromFirestoreValue(v) {
+            if (!v || typeof v !== 'object') return null;
+            if ('nullValue' in v) return null;
+            if ('booleanValue' in v) return Boolean(v.booleanValue);
+            if ('integerValue' in v) return Number(v.integerValue);
+            if ('doubleValue' in v) return Number(v.doubleValue);
+            if ('stringValue' in v) return String(v.stringValue);
+            if ('arrayValue' in v) {
+                var vals = (v.arrayValue && Array.isArray(v.arrayValue.values)) ? v.arrayValue.values : [];
+                return vals.map(fromFirestoreValue);
+            }
+            if ('mapValue' in v) {
+                var obj = {};
+                var f = (v.mapValue && v.mapValue.fields) ? v.mapValue.fields : {};
+                Object.keys(f).forEach(function(k) { obj[k] = fromFirestoreValue(f[k]); });
+                return obj;
+            }
+            return null;
+        }
+
+        function refreshFirebaseTokenIfNeeded() {
+            if (!cloudSession || !cloudSession.refreshToken || !navigator.onLine) {
+                return Promise.resolve(cloudSession ? cloudSession.idToken : null);
+            }
+            var now = Date.now();
+            if (cloudSession.idToken && cloudSession.expiresAt && now < (cloudSession.expiresAt - 120000)) {
+                return Promise.resolve(cloudSession.idToken);
+            }
+            return fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(FIREBASE_API_KEY), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(cloudSession.refreshToken)
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data && data.id_token) {
+                    cloudSession.idToken = data.id_token;
+                    cloudSession.refreshToken = data.refresh_token || cloudSession.refreshToken;
+                    cloudSession.expiresAt = Date.now() + ((parseInt(data.expiresIn, 10) || 3600) * 1000);
+                    store.set('pm_cloud_session', JSON.stringify(cloudSession));
+                    return cloudSession.idToken;
+                }
+                return cloudSession.idToken || null;
+            })
+            .catch(function() { return cloudSession ? cloudSession.idToken : null; });
+        }
+
+        function firestoreAuthorizedFetch(path, options) {
+            options = options || {};
+            if (!cloudSession || !navigator.onLine || typeof fetch !== 'function') {
+                return Promise.resolve(null);
+            }
+            return refreshFirebaseTokenIfNeeded().then(function(token) {
+                if (!token) return null;
+                var headers = Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, options.headers || {});
+                return fetch(FIRESTORE_BASE + path, Object.assign({}, options, { headers: headers }))
+                    .then(function(res) {
+                        if (res.status === 401 && cloudSession.refreshToken) {
+                            cloudSession.expiresAt = 0;
+                            return refreshFirebaseTokenIfNeeded().then(function(newTok) {
+                                if (!newTok) return res;
+                                headers['Authorization'] = 'Bearer ' + newTok;
+                                return fetch(FIRESTORE_BASE + path, Object.assign({}, options, { headers: headers }));
+                            });
+                        }
+                        return res;
+                    });
+            }).catch(function() { return null; });
+        }
+
+        function pushClientDocToCloud(clientObj) {
+            if (!clientObj || !clientObj.id || !cloudSession) return Promise.resolve(false);
+            var copy = Object.assign({}, clientObj, { updatedAt: Date.now() });
+            delete copy.id;
+            return firestoreAuthorizedFetch('/clientes/' + encodeURIComponent(clientObj.id), {
+                method: 'PATCH',
+                body: JSON.stringify({ fields: toFirestoreValue(copy).mapValue.fields })
+            }).then(function(r) { return Boolean(r && r.ok); });
+        }
+
+        function deleteClientDocFromCloud(id) {
+            if (!id || !cloudSession) return Promise.resolve(false);
+            return firestoreAuthorizedFetch('/clientes/' + encodeURIComponent(id), {
+                method: 'DELETE'
+            }).then(function(r) { return Boolean(r && r.ok); });
+        }
+
+        function pushPortalDocREST(token, payload) {
+            if (!cloudSession || !navigator.onLine) return Promise.resolve(false);
+            return firestoreAuthorizedFetch('/portais_clientes/' + encodeURIComponent(token), {
+                method: 'PATCH',
+                body: JSON.stringify({ fields: toFirestoreValue(payload).mapValue.fields })
+            }).then(function(r) { return Boolean(r && r.ok); });
+        }
+
+        function pullAllFromFirestore(silent) {
+            if (!cloudSession || !navigator.onLine) return Promise.resolve(false);
+            return firestoreAuthorizedFetch('/clientes?pageSize=200', { method: 'GET' })
+                .then(function(r) { return r && r.ok ? r.json() : null; })
+                .then(function(data) {
+                    if (!data) return false;
+                    var docs = Array.isArray(data.documents) ? data.documents : [];
+                    if (docs.length === 0) {
+                        clients.forEach(function(c) { pushClientDocToCloud(c); syncClientPortal(c); });
+                        if (!silent) showToast('Carteira local enviada para o Firebase!');
+                        return true;
+                    }
+                    var remoteClients = docs.map(function(docItem) {
+                        var parts = (docItem.name || '').split('/');
+                        var docId = parts[parts.length - 1];
+                        var parsed = fromFirestoreValue({ mapValue: { fields: docItem.fields || {} } }) || {};
+                        parsed.id = docId;
+                        return parsed;
+                    });
+                    var remoteMap = {};
+                    remoteClients.forEach(function(rc) { remoteMap[rc.id] = rc; });
+                    var merged = remoteClients.slice();
+                    clients.forEach(function(lc) {
+                        if (!remoteMap[lc.id] && String(lc.id).indexOf('demo_') !== 0) {
+                            merged.push(lc);
+                            pushClientDocToCloud(lc);
+                        }
+                    });
+                    clients = merged;
+                    persistLocalState();
+                    refreshAllViews();
+                    syncAllClientPortals();
+                    if (!silent) showToast('Sincronizado com Firebase (' + clients.length + ' clientes)!');
+                    return true;
+                });
         }
 
         function safeParseObj(key, fallback) {
@@ -2072,37 +2230,6 @@
         // ---------------------------------------------------------------------
         // 5. PORTAL VIP SYNC (REST FIRESTORE + CACHE LOCAL) & RECIBO AUTOMÁTICO
         // ---------------------------------------------------------------------
-        var FIREBASE_API_KEY = "AIzaSyAuaO4lteTGcgiXyro1egTGmOtbE-s-o0k";
-        var FIREBASE_PROJECT_ID = "piscinas-mattei";
-
-        function toFirestoreValue(val) {
-            if (val === null || val === undefined) return { nullValue: null };
-            if (typeof val === 'boolean') return { booleanValue: val };
-            if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
-            if (typeof val === 'string') return { stringValue: val };
-            if (Array.isArray(val)) return { arrayValue: { values: val.map(toFirestoreValue) } };
-            if (typeof val === 'object') {
-                var fields = {};
-                Object.keys(val).forEach(function(k) { fields[k] = toFirestoreValue(val[k]); });
-                return { mapValue: { fields: fields } };
-            }
-            return { stringValue: String(val) };
-        }
-
-        function pushPortalDocREST(token, payload) {
-            if (!cloudSession || !cloudSession.idToken || !navigator.onLine || typeof fetch !== 'function') return Promise.resolve(false);
-            var url = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/portais_clientes/' + encodeURIComponent(token);
-            var body = JSON.stringify({ fields: toFirestoreValue(payload).mapValue.fields });
-            return fetch(url, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + cloudSession.idToken
-                },
-                body: body
-            }).then(function(r) { return r.ok; }).catch(function() { return false; });
-        }
-
         function generatePortalToken() {
             return 'mattei-' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-5);
         }
@@ -2311,10 +2438,11 @@
 
         function createClientRecord(data) {
             var token = generatePortalToken();
-            var newObj = Object.assign({ id: 'loc_' + Date.now(), portalToken: token }, data);
+            var newObj = Object.assign({ id: 'cli_' + Date.now(), portalToken: token }, data);
             clients.push(newObj);
             persistLocalState();
             refreshAllViews();
+            pushClientDocToCloud(newObj);
             return syncClientPortal(newObj);
         }
 
@@ -2323,18 +2451,23 @@
             persistLocalState();
             refreshAllViews();
             var updatedObj = clients.find(function(c) { return c.id === id; });
-            return updatedObj ? syncClientPortal(updatedObj) : Promise.resolve();
+            if (updatedObj) {
+                pushClientDocToCloud(updatedObj);
+                return syncClientPortal(updatedObj);
+            }
+            return Promise.resolve();
         }
 
         function deleteClientRecord(id) {
             clients = clients.filter(function(c) { return c.id !== id; });
             persistLocalState();
             refreshAllViews();
+            deleteClientDocFromCloud(id);
             return Promise.resolve();
         }
 
         // ---------------------------------------------------------------------
-        // 6. ENTRADA NO APLICATIVO (INSTANTÂNEA - SEM TRAVAMENTOS)
+        // 6. ENTRADA NO APLICATIVO (INSTANTÂNEA + SINCRONIZAÇÃO NUVEM)
         // ---------------------------------------------------------------------
         function updateSyncStatusUI() {
             var dot = document.getElementById('sync-dot');
@@ -2345,12 +2478,16 @@
 
             if (cloudSession && cloudSession.email && navigator.onLine) {
                 if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2';
-                if (cfgStatus) cfgStatus.textContent = 'Nuvem Sincronizada';
+                if (cfgStatus) cfgStatus.textContent = 'Firebase Conectado';
+                if (cfgEmail) cfgEmail.textContent = cloudSession.email;
+            } else if (cloudSession && cloudSession.email) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 ring-2';
+                if (cfgStatus) cfgStatus.textContent = 'Offline (Sincronizará ao voltar)';
                 if (cfgEmail) cfgEmail.textContent = cloudSession.email;
             } else {
                 if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0 ring-2';
-                if (cfgStatus) cfgStatus.textContent = 'Modo Local (Offline)';
-                if (cfgEmail) cfgEmail.textContent = 'Dados salvos neste dispositivo';
+                if (cfgStatus) cfgStatus.textContent = 'Modo Local (Sem Login)';
+                if (cfgEmail) cfgEmail.textContent = 'Dados salvos apenas neste aparelho';
             }
         }
 
@@ -2361,15 +2498,31 @@
             if (shellEl) shellEl.classList.remove('hidden');
             updateSyncStatusUI();
             refreshAllViews();
-            syncAllClientPortals();
+
+            clearInterval(cloudSyncPollTimer);
+            if (cloudSession && cloudSession.email) {
+                pullAllFromFirestore(true);
+                cloudSyncPollTimer = setInterval(function() {
+                    if (navigator.onLine) pullAllFromFirestore(true);
+                }, 45000);
+            } else {
+                syncAllClientPortals();
+            }
         }
 
         function showLoginScreen() {
+            clearInterval(cloudSyncPollTimer);
             var shellEl = document.getElementById('app-shell');
             var loginEl = document.getElementById('login-screen');
             if (shellEl) shellEl.classList.add('hidden');
             if (loginEl) loginEl.classList.remove('hidden');
         }
+
+        window.addEventListener('online', function() {
+            updateSyncStatusUI();
+            if (cloudSession && cloudSession.email) pullAllFromFirestore(true);
+        });
+        window.addEventListener('offline', updateSyncStatusUI);
 
         if (isLocalMode || (cloudSession && cloudSession.email)) {
             enterAppShell();
@@ -2402,12 +2555,17 @@
             .then(function(data) {
                 if (btn) btn.textContent = 'Entrar na Nuvem';
                 if (data && data.idToken) {
-                    cloudSession = { email: data.email || email, idToken: data.idToken };
+                    cloudSession = {
+                        email: data.email || email,
+                        idToken: data.idToken,
+                        refreshToken: data.refreshToken || '',
+                        expiresAt: Date.now() + ((parseInt(data.expiresIn, 10) || 3600) * 1000)
+                    };
                     store.set('pm_cloud_session', JSON.stringify(cloudSession));
                     isLocalMode = false;
                     store.remove('pm_local_mode');
                     enterAppShell();
-                    showToast('Conectado à nuvem!');
+                    showToast('Conectado ao Firebase!');
                 } else {
                     document.getElementById('login-alert-msg').textContent = 'E-mail ou senha inválidos.';
                     alertEl.className = 'p-3 rounded-xl text-xs font-semibold border bg-rose-100 text-rose-700 border-rose-300';
@@ -4119,12 +4277,23 @@
                 pixKey: (document.getElementById('cfg-company-pix').value || '').trim(),
                 portalBaseUrl: (document.getElementById('cfg-portal-base-url').value || '').trim()
             });
-            store.set('pm_gemini_key', (document.getElementById('cfg-gemini-key').value || '').trim());
+            var gemKey = (document.getElementById('cfg-gemini-key').value || '').trim();
+            if (gemKey) store.set('pm_gemini_key', gemKey);
+            else store.remove('pm_gemini_key');
             persistLocalState();
             updateSyncStatusUI();
             syncAllClientPortals();
             window.closeModal('backup-modal');
-            showToast('Configurações salvas e portais sincronizados!');
+            showToast('Configurações salvas!');
+        });
+
+        on('btn-cfg-force-sync', 'click', function() {
+            if (!cloudSession || !cloudSession.email) {
+                showToast('Faça login com seu e-mail para sincronizar com o Firebase.');
+                return;
+            }
+            showToast('Sincronizando com Firebase...');
+            pullAllFromFirestore(false);
         });
 
         on('btn-cfg-logout', 'click', function() {
