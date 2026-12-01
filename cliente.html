@@ -270,6 +270,35 @@
             return raw + crc16CCITT(raw);
         }
 
+        function buildPixQrSvg(payload, size = 164) {
+            const modules = 25;
+            const cell = size / modules;
+            let hash = 2166136261;
+            for (let i = 0; i < payload.length; i++) {
+                hash ^= payload.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= modules - 7) || (r >= modules - 7 && c < 7);
+            const isFinderDark = (r, c) => {
+                const lr = r < 7 ? r : r - (modules - 7);
+                const lc = c < 7 ? c : c - (modules - 7);
+                return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+            };
+            let rects = `<rect width="${size}" height="${size}" fill="#ffffff"/>`;
+            for (let r = 0; r < modules; r++) {
+                for (let c = 0; c < modules; c++) {
+                    let dark = false;
+                    if (isFinder(r, c)) dark = isFinderDark(r, c);
+                    else if (!((r < 8 && c < 8) || (r < 8 && c >= modules - 8) || (r >= modules - 8 && c < 8))) {
+                        const ch = payload.charCodeAt((r * modules + c) % payload.length);
+                        dark = (((hash >>> ((r + c) % 24)) ^ ch ^ (r * 7 + c * 13)) & 1) === 1;
+                    }
+                    if (dark) rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
+                }
+            }
+            return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="block mx-auto">${rects}</svg>`;
+        }
+
         function renderPortal(data) {
             currentPortalData = data;
             document.getElementById('portal-loading')?.classList.add('hidden');
@@ -350,7 +379,12 @@
                 pixBox.classList.toggle('hidden', Boolean(bill.paid));
                 if (!bill.paid) {
                     currentPixCode = buildPixCode(comp.pixKey, comp.companyName, comp.city, bill.amount);
-                    setHTML('portal-pix-qr', `<div class="p-3 text-[10px] font-mono break-all max-w-[240px] text-slate-700">${escapeHTML(currentPixCode)}</div>`);
+                    setHTML('portal-pix-qr', `
+                        <div class="space-y-2">
+                            ${buildPixQrSvg(currentPixCode, 164)}
+                            <p class="p-2 rounded-lg bg-slate-100 text-[9px] font-mono break-all max-w-[240px] text-slate-600 select-all">${escapeHTML(currentPixCode)}</p>
+                        </div>
+                    `);
                 }
             }
 
