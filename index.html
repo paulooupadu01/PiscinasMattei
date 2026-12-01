@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Piscinas Mattei">
+    <link rel="manifest" id="pwa-manifest-link">
+    <link rel="apple-touch-icon" id="pwa-apple-icon">
     <title>Piscinas Mattei - Gestão & Diagnóstico Pro</title>
 
     <style>
@@ -439,6 +441,9 @@
                 <button type="button" id="btn-local-mode" class="w-full py-2.5 px-3 bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 font-bold text-xs rounded-xl transition">
                     📱 Entrar no Modo Local (Offline / Demonstração)
                 </button>
+                <button type="button" id="btn-install-pwa-login" class="w-full py-2.5 px-3 bg-pool-50 dark:bg-pool-950/60 border border-pool-200 text-pool-700 dark:text-pool-300 font-extrabold text-xs rounded-xl transition">
+                    📲 Instalar como App no Celular
+                </button>
             </div>
         </div>
     </div>
@@ -797,9 +802,24 @@
                             <canvas id="rep-signature-canvas" width="420" height="100" class="w-full h-24 bg-white border border-slate-300 rounded-xl touch-none"></canvas>
                         </div>
 
+                        <input type="hidden" id="rep-editing-visit-id" value="">
+                        <div id="rep-editing-banner" class="hidden p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 flex items-center justify-between text-xs">
+                            <span class="font-bold text-amber-900 dark:text-amber-200">✏️ Editando laudo anterior</span>
+                            <button type="button" id="btn-cancel-edit-report" class="font-extrabold text-rose-600 underline">Cancelar edição</button>
+                        </div>
+
                         <button type="button" id="btn-generate-report" class="w-full py-3 bg-pool-600 text-white font-extrabold text-xs rounded-xl shadow-sm">
                             📄 Gerar Laudo &amp; Sincronizar Portal VIP
                         </button>
+                    </div>
+
+                    <!-- Lista de Laudos Emitidos Anteriormente -->
+                    <div id="issued-reports-history-box" class="bg-white dark:bg-[#111827] p-4 rounded-2xl border border-slate-200 dark:border-[#1e293b] space-y-2.5 shadow-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-xs font-extrabold uppercase text-slate-500">📋 Laudos Emitidos Anteriormente</h3>
+                            <span id="issued-reports-count" class="text-[11px] font-bold text-slate-400">0</span>
+                        </div>
+                        <div id="issued-reports-list" class="space-y-2"></div>
                     </div>
 
                     <div id="printable-report-area" class="hidden bg-white text-slate-900 p-5 rounded-2xl border border-slate-200 shadow-lg space-y-4">
@@ -1411,6 +1431,10 @@
                 <button type="button" id="btn-cfg-logout" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">Sair</button>
             </div>
 
+            <button type="button" id="btn-install-pwa-cfg" class="w-full py-3 bg-gradient-to-r from-pool-600 to-cyan-600 text-white font-extrabold rounded-xl shadow-xs flex items-center justify-center gap-1.5">
+                <span>📲 Instalar como App na Tela Inicial</span>
+            </button>
+
             <div>
                 <label class="block font-bold mb-1">Aparência do Aplicativo</label>
                 <div class="grid grid-cols-3 gap-2">
@@ -1532,6 +1556,30 @@
             <p class="text-slate-500">Arquiva o faturamento do mês atual no histórico e reinicia os status de pagamento dos mensalistas para o próximo ciclo.</p>
             <input type="text" id="close-month-label-input" placeholder="Ex: Dezembro 2026" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
             <button type="button" id="btn-confirm-close-month" class="w-full py-3 bg-emerald-600 text-white font-extrabold rounded-xl">Confirmar Fechamento</button>
+        </div>
+    </div>
+
+    <!-- MODAL INSTRUÇÕES INSTALAÇÃO APP (PWA) -->
+    <div id="pwa-install-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3.5 shadow-2xl text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-3">
+                <h3 class="text-base font-black">📲 Salvar como App no Celular</h3>
+                <button type="button" data-close-modal="pwa-install-modal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Instale o <strong>Piscinas Mattei</strong> na tela inicial do seu celular para abrir em tela cheia sem barra do navegador e com acesso offline:
+            </p>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] space-y-2.5 leading-relaxed">
+                <div>
+                    <p class="font-extrabold text-pool-700 dark:text-pool-400">🤖 Android (Google Chrome / Edge):</p>
+                    <p>1. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito.<br>2. Toque em <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+                </div>
+                <div class="pt-2 border-t border-slate-200 dark:border-[#334155]">
+                    <p class="font-extrabold text-pool-700 dark:text-pool-400">🍎 iPhone / iPad (Safari):</p>
+                    <p>1. Toque no botão <strong>Compartilhar (□↑)</strong> na barra inferior.<br>2. Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</p>
+                </div>
+            </div>
+            <button type="button" data-close-modal="pwa-install-modal" class="w-full py-3 bg-pool-600 text-white font-extrabold rounded-xl">Entendi!</button>
         </div>
     </div>
 
@@ -1773,7 +1821,7 @@
         };
 
         window.closeAllModals = function() {
-            ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal'].forEach(function(id) {
+            ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal', 'pwa-install-modal'].forEach(function(id) {
                 var m = document.getElementById(id);
                 if (m) m.classList.add('hidden');
             });
@@ -1801,8 +1849,73 @@
         });
 
         // ---------------------------------------------------------------------
-        // 2. TEMA & FONTE
+        // 2. TEMA, FONTE & PWA (INSTALAÇÃO COMO APP NATIVO NO CELULAR)
         // ---------------------------------------------------------------------
+        var deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        (function setupPWA() {
+            try {
+                var svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0284c7"/><path d="M96 335c42-26 84-26 126 0s84 26 126 0 84-26 126 0v52c-42-26-84-26-126 0s-84 26-126 0-84-26-126 0v-52zm0-80c42-26 84-26 126 0s84 26 126 0 84-26 126 0v52c-42-26-84-26-126 0s-84 26-126 0-84-26-126 0v-52z" fill="#ffffff"/></svg>';
+                var iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+                var appleIcon = document.getElementById('pwa-apple-icon');
+                if (appleIcon) appleIcon.setAttribute('href', iconDataUrl);
+
+                var manifestData = {
+                    name: 'Piscinas Mattei - Gestão & Diagnóstico Pro',
+                    short_name: 'Piscinas Mattei',
+                    description: 'Gestão completa de limpeza de piscinas, rota, laudos e cobranças Pix.',
+                    start_url: window.location.href.split('#')[0],
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#090d16',
+                    theme_color: '#0284c7',
+                    icons: [
+                        { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
+                };
+                var manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestData));
+                var manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.setAttribute('href', manifestUrl);
+
+                if ('serviceWorker' in navigator && window.location.protocol.indexOf('http') === 0) {
+                    var swCode = [
+                        "const CACHE='pm-app-v1';",
+                        "self.addEventListener('install',e=>self.skipWaiting());",
+                        "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));",
+                        "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(CACHE).then(ca=>ca.put(e.request,c)).catch(()=>{});return r;}).catch(()=>caches.match(e.request)));});"
+                    ].join('');
+                    var swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function() {});
+                }
+            } catch (e) {}
+        })();
+
+        function triggerPwaInstall() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                deferredInstallPrompt.userChoice.then(function(choice) {
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast('Aplicativo instalado na tela inicial!');
+                    }
+                    deferredInstallPrompt = null;
+                }).catch(function() {
+                    window.openModal('pwa-install-modal');
+                });
+            } else {
+                window.openModal('pwa-install-modal');
+            }
+        }
+        on('btn-install-pwa-login', 'click', triggerPwaInstall);
+        on('btn-install-pwa-cfg', 'click', function() {
+            window.closeModal('backup-modal');
+            triggerPwaInstall();
+        });
+
         function applyTheme(mode) {
             var themeMode = mode || store.get('pm_theme') || 'auto';
             store.set('pm_theme', themeMode);
@@ -3083,7 +3196,25 @@
                     '<button type="button" data-action="open-contract" data-id="' + safeId + '" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 rounded-xl text-xs font-extrabold">📄 Contrato</button>' +
                     '<button type="button" data-action="diagnose-client" data-id="' + safeId + '" class="py-2.5 bg-cyan-600 text-white rounded-xl text-xs font-extrabold">🧪 Laudo / IA</button>' +
                     '<button type="button" data-action="edit-client" data-id="' + safeId + '" class="py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white rounded-xl text-xs font-extrabold">✎ Editar Cadastro</button>' +
-                '</div>';
+                '</div>' +
+                (Array.isArray(client.portalVisits) && client.portalVisits.length > 0
+                    ? '<div class="pt-2 border-t border-slate-200 dark:border-[#1e293b] space-y-1.5">' +
+                        '<p class="text-[10px] font-extrabold uppercase text-slate-400">📋 Laudos &amp; Visitas Emitidos (' + client.portalVisits.length + ')</p>' +
+                        client.portalVisits.map(function(v) {
+                            return '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] flex items-center justify-between gap-2 text-xs">' +
+                                '<div class="min-w-0">' +
+                                    '<p class="font-extrabold truncate">📅 ' + escapeHTML(v.date || '') + '</p>' +
+                                    '<p class="text-[10px] text-slate-500 truncate">pH ' + escapeHTML(v.ph || '7.4') + ' • Cloro ' + escapeHTML(v.cl || '2.0') + 'ppm • ' + escapeHTML(v.status || 'Liberada') + '</p>' +
+                                '</div>' +
+                                '<div class="flex items-center gap-1 shrink-0">' +
+                                    '<button type="button" data-view-past-report="' + escapeHTML(v.id) + '" data-client-id="' + safeId + '" title="Visualizar Laudo" aria-label="Visualizar Laudo" class="w-8 h-8 rounded-lg bg-pool-100 dark:bg-pool-950 text-pool-700 dark:text-pool-300 flex items-center justify-center text-xs">👁️</button>' +
+                                    '<button type="button" data-edit-past-report="' + escapeHTML(v.id) + '" data-client-id="' + safeId + '" title="Editar Laudo" aria-label="Editar Laudo" class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs">✏️</button>' +
+                                    '<button type="button" data-delete-past-report="' + escapeHTML(v.id) + '" data-client-id="' + safeId + '" title="Apagar Laudo" aria-label="Apagar Laudo" class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 flex items-center justify-center text-xs">🗑️</button>' +
+                                '</div>' +
+                            '</div>';
+                        }).join('') +
+                      '</div>'
+                    : '');
         }
 
         function openClientDetailModal(clientId) {
@@ -3813,7 +3944,151 @@
                 : diagHistory.map(function(h) { return '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] text-xs"><strong>' + escapeHTML(h.clientName) + '</strong> (' + escapeHTML(h.date) + '): ' + escapeHTML(h.summary) + '</div>'; }).join('');
         }
 
-        function buildOfficialReportView() {
+        function getAllIssuedReports() {
+            var all = [];
+            clients.forEach(function(c) {
+                var visits = Array.isArray(c.portalVisits) ? c.portalVisits : [];
+                visits.forEach(function(v) {
+                    all.push({ client: c, visit: v });
+                });
+            });
+            return all;
+        }
+
+        function renderIssuedReportsList() {
+            var all = getAllIssuedReports();
+            var countEl = document.getElementById('issued-reports-count');
+            if (countEl) countEl.textContent = all.length + ' laudo(s)';
+            var listEl = document.getElementById('issued-reports-list');
+            if (!listEl) return;
+
+            listEl.innerHTML = all.length === 0
+                ? '<p class="text-xs text-slate-400 text-center py-2">Nenhum laudo emitido ainda.</p>'
+                : all.map(function(item) {
+                    var c = item.client;
+                    var v = item.visit;
+                    var safeCid = escapeHTML(c.id);
+                    var safeVid = escapeHTML(v.id);
+                    return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] flex items-center justify-between gap-2 text-xs">' +
+                        '<div class="min-w-0">' +
+                            '<p class="font-extrabold truncate">' + escapeHTML(c.name) + '</p>' +
+                            '<p class="text-[11px] text-slate-500 truncate">📅 ' + escapeHTML(v.date || '') + ' • pH ' + escapeHTML(v.ph || '7.4') + ' | Cloro ' + escapeHTML(v.cl || '2.0') + 'ppm</p>' +
+                            '<p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold truncate">' + escapeHTML(v.status || 'Liberada') + '</p>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1 shrink-0">' +
+                            '<button type="button" data-view-past-report="' + safeVid + '" data-client-id="' + safeCid + '" title="Visualizar Laudo" aria-label="Visualizar Laudo" class="w-8 h-8 rounded-lg bg-pool-600 text-white flex items-center justify-center text-xs">👁️</button>' +
+                            '<button type="button" data-edit-past-report="' + safeVid + '" data-client-id="' + safeCid + '" title="Editar Laudo" aria-label="Editar Laudo" class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center text-xs">✏️</button>' +
+                            '<button type="button" data-delete-past-report="' + safeVid + '" data-client-id="' + safeCid + '" title="Apagar Laudo" aria-label="Apagar Laudo" class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 flex items-center justify-center text-xs">🗑️</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+        }
+
+        function loadPastReportIntoForm(clientId, visitId, openPreviewDirectly) {
+            var c = clients.find(function(x) { return x.id === clientId; });
+            if (!c || !Array.isArray(c.portalVisits)) return;
+            var v = c.portalVisits.find(function(item) { return item.id === visitId; });
+            if (!v) return;
+
+            window.closeModal('client-detail-modal');
+            switchMainTab('diagnostics');
+            var laudoTabBtn = document.querySelector('[data-diag-subtab="laudo"]');
+            if (laudoTabBtn) laudoTabBtn.click();
+
+            var sel = document.getElementById('rep-client-select');
+            if (sel) sel.value = c.id;
+            document.getElementById('rep-status-select').value = v.status || 'Piscina Liberada para Uso Banho';
+            document.getElementById('rep-ph').value = v.ph !== undefined ? v.ph : '7.4';
+            document.getElementById('rep-cl').value = v.cl !== undefined ? v.cl : '2.0';
+            document.getElementById('rep-alk').value = v.alk !== undefined ? v.alk : '100';
+            document.getElementById('rep-hard').value = v.hard !== undefined ? v.hard : '220';
+            document.getElementById('rep-cya').value = v.cya !== undefined ? v.cya : '40';
+            document.getElementById('rep-temp').value = v.temp !== undefined ? v.temp : '27';
+            document.getElementById('rep-products').value = v.productsApplied || '';
+
+            var srvNames = Array.isArray(v.services) ? v.services : [];
+            REP_SERVICES_LIST.forEach(function(pair) {
+                repCheckedServices[pair[0]] = srvNames.length === 0 ? true : srvNames.indexOf(pair[1]) !== -1;
+            });
+            renderReportServicesGrid();
+
+            repPhotoBeforeBase64 = v.photoBefore || '';
+            repPhotoAfterBase64 = v.photoAfter || '';
+            document.getElementById('rep-before-status').textContent = repPhotoBeforeBase64 ? '✓ Foto ANTES carregada' : 'Toque p/ anexar';
+            document.getElementById('rep-after-status').textContent = repPhotoAfterBase64 ? '✓ Foto DEPOIS carregada' : 'Toque p/ anexar';
+
+            var sigCanvas = document.getElementById('rep-signature-canvas');
+            if (sigCanvas) {
+                var ctx = sigCanvas.getContext('2d');
+                ctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+                if (v.signatureUrl) {
+                    var img = new Image();
+                    img.onload = function() { ctx.drawImage(img, 0, 0); };
+                    img.src = v.signatureUrl;
+                }
+            }
+
+            if (openPreviewDirectly) {
+                document.getElementById('rep-editing-visit-id').value = '';
+                document.getElementById('rep-editing-banner').classList.add('hidden');
+                document.getElementById('btn-generate-report').textContent = '📄 Gerar Laudo & Sincronizar Portal VIP';
+                buildOfficialReportView(v.date);
+            } else {
+                document.getElementById('rep-editing-visit-id').value = v.id;
+                document.getElementById('rep-editing-banner').classList.remove('hidden');
+                document.getElementById('btn-generate-report').textContent = '💾 Salvar Alterações no Laudo & Portal VIP';
+                document.getElementById('printable-report-area').classList.add('hidden');
+                document.getElementById('report-editor-box').classList.remove('hidden');
+                showToast('Laudo de ' + c.name + ' carregado para edição!');
+            }
+        }
+
+        function resetReportEditorState() {
+            document.getElementById('rep-editing-visit-id').value = '';
+            document.getElementById('rep-editing-banner').classList.add('hidden');
+            document.getElementById('btn-generate-report').textContent = '📄 Gerar Laudo & Sincronizar Portal VIP';
+            repPhotoBeforeBase64 = '';
+            repPhotoAfterBase64 = '';
+            document.getElementById('rep-before-status').textContent = 'Toque p/ anexar';
+            document.getElementById('rep-after-status').textContent = 'Toque p/ anexar';
+        }
+
+        on('btn-cancel-edit-report', 'click', function() {
+            resetReportEditorState();
+            showToast('Edição cancelada.');
+        });
+
+        document.addEventListener('click', function(e) {
+            var viewBtn = e.target.closest('[data-view-past-report]');
+            if (viewBtn) {
+                loadPastReportIntoForm(viewBtn.getAttribute('data-client-id'), viewBtn.getAttribute('data-view-past-report'), true);
+                return;
+            }
+            var editBtn = e.target.closest('[data-edit-past-report]');
+            if (editBtn) {
+                loadPastReportIntoForm(editBtn.getAttribute('data-client-id'), editBtn.getAttribute('data-edit-past-report'), false);
+                return;
+            }
+            var delBtn = e.target.closest('[data-delete-past-report]');
+            if (delBtn) {
+                var cid = delBtn.getAttribute('data-client-id');
+                var vid = delBtn.getAttribute('data-delete-past-report');
+                var c = clients.find(function(x) { return x.id === cid; });
+                if (!c || !Array.isArray(c.portalVisits)) return;
+                var updatedVisits = c.portalVisits.filter(function(item) { return item.id !== vid; });
+                updateClientRecord(cid, { portalVisits: updatedVisits }).then(function() {
+                    renderIssuedReportsList();
+                    var detailModal = document.getElementById('client-detail-modal');
+                    if (detailModal && !detailModal.classList.contains('hidden')) {
+                        var refreshedClient = clients.find(function(x) { return x.id === cid; });
+                        if (refreshedClient) renderClientDetailContent(refreshedClient);
+                    }
+                    showToast('Laudo apagado e Portal VIP atualizado!');
+                });
+            }
+        });
+
+        function buildOfficialReportView(customDateStr) {
             var cId = (document.getElementById('rep-client-select') || {}).value;
             var c = clients.find(function(x) { return x.id === cId; }) || { name: 'Cliente', address: '' };
             var status = (document.getElementById('rep-status-select') || {}).value || 'Piscina Liberada para Uso Banho';
@@ -3827,6 +4102,7 @@
             var srvs = REP_SERVICES_LIST.filter(function(p) { return repCheckedServices[p[0]]; }).map(function(p) { return p[1]; });
             var sigCanvas = document.getElementById('rep-signature-canvas');
             var sigUrl = sigCanvas ? sigCanvas.toDataURL('image/png') : '';
+            var displayDate = customDateStr || new Date().toLocaleDateString('pt-BR');
 
             document.getElementById('doc-rep-company').textContent = companyProfile.companyName;
             document.getElementById('doc-rep-sub').textContent = 'CNPJ/CPF: ' + companyProfile.document + ' • WhatsApp: ' + companyProfile.phone;
@@ -3834,7 +4110,7 @@
                 '<div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">' +
                     '<p><strong>Cliente:</strong> ' + escapeHTML(c.name) + '</p>' +
                     '<p><strong>Endereço:</strong> ' + escapeHTML(c.address || 'Não informado') + '</p>' +
-                    '<p><strong>Data:</strong> ' + new Date().toLocaleDateString('pt-BR') + '</p>' +
+                    '<p><strong>Data:</strong> ' + escapeHTML(displayDate) + '</p>' +
                 '</div>' +
                 '<div class="grid grid-cols-3 gap-1.5 text-center">' +
                     '<div class="p-2 bg-slate-100 rounded-lg"><strong>pH:</strong> ' + escapeHTML(ph) + '</div>' +
@@ -3856,23 +4132,35 @@
                 (sigUrl ? '<div class="text-center pt-2"><img src="' + sigUrl + '" class="h-12 mx-auto"><p class="text-[10px] text-slate-500">Assinatura Responsável Técnico</p></div>' : '');
 
             document.getElementById('report-editor-box').classList.add('hidden');
+            document.getElementById('issued-reports-history-box').classList.add('hidden');
             document.getElementById('printable-report-area').classList.remove('hidden');
-            return { client: c, status: status, ph: ph, cl: cl, alk: alk, cya: cya, temp: temp, prods: prods, srvs: srvs };
+            return { client: c, status: status, ph: ph, cl: cl, alk: alk, hard: hard, cya: cya, temp: temp, prods: prods, srvs: srvs, signatureUrl: sigUrl };
         }
 
-        on('btn-preview-report-doc', 'click', buildOfficialReportView);
+        on('btn-preview-report-doc', 'click', function() { buildOfficialReportView(); });
         on('btn-back-edit-report', 'click', function() {
             document.getElementById('printable-report-area').classList.add('hidden');
             document.getElementById('report-editor-box').classList.remove('hidden');
+            document.getElementById('issued-reports-history-box').classList.remove('hidden');
         });
 
         on('btn-generate-report', 'click', function() {
-            var rep = buildOfficialReportView();
+            var editingVisitId = (document.getElementById('rep-editing-visit-id') || {}).value || '';
+            var existingVisit = null;
+            var targetClientId = (document.getElementById('rep-client-select') || {}).value;
+            var targetClient = clients.find(function(x) { return x.id === targetClientId; });
+            if (editingVisitId && targetClient && Array.isArray(targetClient.portalVisits)) {
+                existingVisit = targetClient.portalVisits.find(function(v) { return v.id === editingVisitId; });
+            }
+
+            var rep = buildOfficialReportView(existingVisit ? existingVisit.date : null);
             if (rep.client && rep.client.id) {
-                var nowStr = new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                var nowStr = existingVisit && existingVisit.date
+                    ? existingVisit.date
+                    : (new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
                 var visits = Array.isArray(rep.client.portalVisits) ? rep.client.portalVisits.slice() : [];
-                visits.unshift({
-                    id: 'vis_' + Date.now(),
+                var visitRecord = {
+                    id: editingVisitId || ('vis_' + Date.now()),
                     date: nowStr,
                     summary: 'Laudo Técnico e Análise Química emitidos.',
                     status: rep.status,
@@ -3880,14 +4168,27 @@
                     productsApplied: rep.prods,
                     photoBefore: repPhotoBeforeBase64 || '',
                     photoAfter: repPhotoAfterBase64 || '',
+                    signatureUrl: rep.signatureUrl || '',
                     ph: rep.ph,
                     cl: rep.cl,
                     alk: rep.alk,
+                    hard: rep.hard,
                     cya: rep.cya,
                     temp: rep.temp
-                });
-                updateClientRecord(rep.client.id, { lastVisitDate: nowStr, portalVisits: visits.slice(0, 10) }).then(function() {
-                    showToast('Laudo emitido e publicado no Portal VIP!');
+                };
+
+                if (editingVisitId) {
+                    var idx = visits.findIndex(function(v) { return v.id === editingVisitId; });
+                    if (idx !== -1) visits[idx] = visitRecord;
+                    else visits.unshift(visitRecord);
+                } else {
+                    visits.unshift(visitRecord);
+                }
+
+                resetReportEditorState();
+                updateClientRecord(rep.client.id, { lastVisitDate: nowStr, portalVisits: visits.slice(0, 15) }).then(function() {
+                    renderIssuedReportsList();
+                    showToast(editingVisitId ? 'Laudo atualizado e sincronizado no Portal VIP!' : 'Laudo emitido e publicado no Portal VIP!');
                 });
             }
         });
@@ -4475,6 +4776,7 @@
                 renderPdvView();
                 renderCarStock();
                 renderDiagnosticsHistory();
+                renderIssuedReportsList();
 
                 var pendingRoute = clients.filter(function(c) { return isClientActiveOnRoute(c) && !isClientCompleted(c); }).length;
                 var rBadge = document.getElementById('nav-badge-route');
