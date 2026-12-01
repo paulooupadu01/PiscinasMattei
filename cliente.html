@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Minha Piscina VIP">
+    <link rel="manifest" id="vip-manifest-link">
+    <link rel="apple-touch-icon" id="vip-apple-icon">
     <title>Portal VIP da Piscina • Piscinas Mattei</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -82,6 +87,9 @@
                 <button type="button" id="btn-request-extra" class="py-2.5 px-2 rounded-xl bg-pool-50 dark:bg-pool-950/60 text-pool-700 dark:text-pool-300 text-xs font-extrabold">✨ Visita Extra</button>
                 <a id="btn-whatsapp-tech" href="#" target="_blank" rel="noopener" class="py-2.5 px-2 rounded-xl bg-[#25D366] text-white text-xs font-extrabold text-center">📲 Técnico</a>
             </div>
+            <button type="button" id="btn-install-vip-app" class="w-full py-2 px-3 rounded-xl bg-pool-50 dark:bg-pool-950/50 border border-pool-200 dark:border-pool-800 text-pool-700 dark:text-pool-300 text-[11px] font-extrabold">
+                📲 Salvar Portal como App no Celular
+            </button>
         </section>
 
         <!-- SEMÁFORO DE LIBERAÇÃO PARA BANHO -->
@@ -180,6 +188,22 @@
     </div>
 
     <div id="portal-toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-xl"></div>
+
+    <!-- MODAL INSTRUÇÕES INSTALAÇÃO PORTAL VIP -->
+    <div id="vip-install-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3 shadow-2xl text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-2.5">
+                <h3 class="text-sm font-black">📲 Salvar Portal VIP no Celular</h3>
+                <button type="button" id="btn-close-vip-install" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300">Adicione este portal à tela inicial do seu celular para acompanhar sua piscina com 1 toque:</p>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] space-y-2">
+                <p><strong>🤖 Android (Chrome):</strong> Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior e escolha <strong>"Adicionar à tela inicial"</strong>.</p>
+                <p><strong>🍎 iPhone (Safari):</strong> Toque em <strong>Compartilhar (□↑)</strong> na barra inferior e escolha <strong>"Adicionar à Tela de Início"</strong>.</p>
+            </div>
+            <button type="button" id="btn-ok-vip-install" class="w-full py-2.5 bg-pool-600 text-white font-extrabold rounded-xl">Entendi!</button>
+        </div>
+    </div>
 
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -481,6 +505,36 @@
             document.getElementById('photo-zoom-modal')?.classList.remove('hidden');
         });
         document.getElementById('btn-close-zoom')?.addEventListener('click', () => document.getElementById('photo-zoom-modal')?.classList.add('hidden'));
+
+        // PWA Instalação do Portal VIP
+        let vipDeferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); vipDeferredPrompt = e; });
+        try {
+            const vipSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0284c7"/><path d="M96 335c42-26 84-26 126 0s84 26 126 0 84-26 126 0v52c-42-26-84-26-126 0s-84 26-126 0-84-26-126 0v-52zm0-80c42-26 84-26 126 0s84 26 126 0 84-26 126 0v52c-42-26-84-26-126 0s-84 26-126 0-84-26-126 0v-52z" fill="#ffffff"/></svg>';
+            const vipIconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(vipSvg);
+            document.getElementById('vip-apple-icon')?.setAttribute('href', vipIconUrl);
+            const vipManifest = {
+                name: 'Portal VIP da Piscina • Piscinas Mattei',
+                short_name: 'Minha Piscina',
+                start_url: window.location.href,
+                display: 'standalone',
+                background_color: '#090d16',
+                theme_color: '#0284c7',
+                icons: [{ src: vipIconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+            };
+            document.getElementById('vip-manifest-link')?.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(vipManifest)));
+        } catch (e) {}
+
+        document.getElementById('btn-install-vip-app')?.addEventListener('click', () => {
+            if (vipDeferredPrompt) {
+                vipDeferredPrompt.prompt();
+                vipDeferredPrompt.userChoice.finally(() => { vipDeferredPrompt = null; });
+            } else {
+                document.getElementById('vip-install-modal')?.classList.remove('hidden');
+            }
+        });
+        document.getElementById('btn-close-vip-install')?.addEventListener('click', () => document.getElementById('vip-install-modal')?.classList.add('hidden'));
+        document.getElementById('btn-ok-vip-install')?.addEventListener('click', () => document.getElementById('vip-install-modal')?.classList.add('hidden'));
 
         // Inicialização em Tempo Real
         if (isDemo) {
