@@ -10,6 +10,7 @@
     <link rel="manifest" id="pwa-manifest-link">
     <link rel="apple-touch-icon" id="pwa-apple-icon">
     <title>Piscinas Mattei - Gestão & Diagnóstico Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
     <style>
         /* CSS Utilitário Autônomo (Zero dependência de CDN externa no GitHub Pages) */
@@ -1630,6 +1631,24 @@
         </div>
     </div>
 
+    <!-- MODAL RETIRAR COBRANÇA CANCELADA DO FINANCEIRO (MANTÉM CLIENTE) -->
+    <div id="skip-finance-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3.5 shadow-2xl text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-2.5">
+                <h3 class="text-base font-black">🚫 Retirar do Financeiro</h3>
+                <button type="button" data-close-modal="skip-finance-modal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <p id="skip-finance-desc" class="text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div class="p-2.5 rounded-xl bg-pool-50 dark:bg-pool-950/60 border border-pool-200 text-pool-800 dark:text-pool-300 font-semibold">
+                ℹ️ O cliente <strong>não</strong> será excluído da base de dados (aba Clientes).
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-close-modal="skip-finance-modal" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold rounded-xl">Manter na Lista</button>
+                <button type="button" id="btn-confirm-skip-finance" class="py-2.5 bg-rose-600 text-white font-extrabold rounded-xl">Retirar da Lista</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL FECHAR MÊS -->
     <div id="close-month-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
         <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3 shadow-2xl text-xs">
@@ -2035,7 +2054,7 @@
         };
 
         window.closeAllModals = function() {
-            ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal', 'pwa-install-modal', 'pdv-item-modal', 'pdv-sand-modal', 'cancel-visit-modal'].forEach(function(id) {
+            ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal', 'pwa-install-modal', 'pdv-item-modal', 'pdv-sand-modal', 'cancel-visit-modal', 'skip-finance-modal'].forEach(function(id) {
                 var m = document.getElementById(id);
                 if (m) m.classList.add('hidden');
             });
@@ -2378,9 +2397,20 @@
             return true;
         }
 
+        function getCurrentFinanceCycleKey() {
+            var now = new Date();
+            return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        }
+
+        function isClientSkippedInFinanceCycle(c) {
+            var key = getCurrentFinanceCycleKey();
+            return Boolean(c && Array.isArray(c.skippedFinanceCycles) && c.skippedFinanceCycles.indexOf(key) !== -1);
+        }
+
         function isClientActiveInCurrentFinanceCycle(c) {
             if (!c) return false;
             if (!isClientMensal(c) && c.archivedAvulsa === true) return false;
+            if (isClientSkippedInFinanceCycle(c)) return false;
             return true;
         }
 
@@ -2433,10 +2463,17 @@
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
         function emvField(id, v) { return id + String(v.length).padStart(2, '0') + v; }
+        function cleanEmvAscii(str) {
+            var s = String(str || '');
+            if (typeof s.normalize === 'function') {
+                s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            }
+            return s.replace(/[^a-zA-Z0-9 .\-]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
         function generatePixPayload(opts) {
             var key = (opts.pixKey || 'pix@piscinasmattei.com.br').trim();
-            var name = (opts.merchantName || 'PISCINAS MATTEI').toUpperCase().slice(0, 25);
-            var city = (opts.merchantCity || 'JOINVILLE').toUpperCase().slice(0, 15);
+            var name = (cleanEmvAscii(opts.merchantName || 'PISCINAS MATTEI') || 'PISCINAS MATTEI').toUpperCase().slice(0, 25);
+            var city = (cleanEmvAscii(opts.merchantCity || 'JOINVILLE') || 'JOINVILLE').toUpperCase().slice(0, 15);
             var amt = Number(opts.amount) || 0;
             var txid = (opts.txid || 'PMATTEI').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'PMATTEI';
             var mai = emvField('26', emvField('00', 'br.gov.bcb.pix') + emvField('01', key));
@@ -2447,34 +2484,25 @@
         }
 
         function buildPixQrSvg(payload, size) {
-            var modules = 25;
-            var cell = size / modules;
-            var hash = 2166136261;
-            for (var i = 0; i < payload.length; i++) {
-                hash ^= payload.charCodeAt(i);
-                hash = Math.imul(hash, 16777619);
+            if (typeof window.qrcode !== 'function') {
+                return '<div style="width:' + size + 'px;height:' + size + 'px" class="flex items-center justify-center text-[11px] font-bold text-slate-500 text-center p-2">Use o botão Copiar Pix abaixo</div>';
             }
+            var qr = window.qrcode(0, 'M');
+            qr.addData(payload, 'Byte');
+            qr.make();
+            var count = qr.getModuleCount();
+            var margin = 2;
+            var total = count + margin * 2;
+            var cell = size / total;
             var rects = '<rect width="' + size + '" height="' + size + '" fill="#ffffff"/>';
-            function isFinder(r, c) {
-                return (r < 7 && c < 7) || (r < 7 && c >= modules - 7) || (r >= modules - 7 && c < 7);
-            }
-            function isFinderDark(r, c) {
-                var lr = r < 7 ? r : r - (modules - 7);
-                var lc = c < 7 ? c : c - (modules - 7);
-                return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
-            }
-            for (var r = 0; r < modules; r++) {
-                for (var c = 0; c < modules; c++) {
-                    var dark = false;
-                    if (isFinder(r, c)) dark = isFinderDark(r, c);
-                    else if (!((r < 8 && c < 8) || (r < 8 && c >= modules - 8) || (r >= modules - 8 && c < 8))) {
-                        var ch = payload.charCodeAt((r * modules + c) % payload.length);
-                        dark = (((hash >>> ((r + c) % 24)) ^ ch ^ (r * 7 + c * 13)) & 1) === 1;
+            for (var r = 0; r < count; r++) {
+                for (var c = 0; c < count; c++) {
+                    if (qr.isDark(r, c)) {
+                        rects += '<rect x="' + ((c + margin) * cell).toFixed(2) + '" y="' + ((r + margin) * cell).toFixed(2) + '" width="' + (cell + 0.25).toFixed(2) + '" height="' + (cell + 0.25).toFixed(2) + '" fill="#0f172a"/>';
                     }
-                    if (dark) rects += '<rect x="' + (c * cell) + '" y="' + (r * cell) + '" width="' + cell + '" height="' + cell + '" fill="#0f172a"/>';
                 }
             }
-            return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' + rects + '</svg>';
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' + rects + '</svg>';
         }
 
         function generateInvoiceCardPNG(opts) {
@@ -2504,8 +2532,31 @@
                     ctx.fillStyle = '#475569';
                     ctx.fillText('Referência: ' + (opts.monthLabel || '') + ' • Venc. dia ' + (opts.client.dueDay || '10'), 24, 224);
                     ctx.font = '11px monospace';
-                    ctx.fillText((opts.brCode || '').slice(0, 62), 24, 270);
-                    ctx.fillText((opts.brCode || '').slice(62, 124), 24, 288);
+                    ctx.fillText((opts.brCode || '').slice(0, 44), 24, 270);
+                    ctx.fillText((opts.brCode || '').slice(44, 88), 24, 288);
+                    ctx.fillText((opts.brCode || '').slice(88, 132), 24, 306);
+                    if (typeof window.qrcode === 'function' && opts.brCode) {
+                        var qr = window.qrcode(0, 'M');
+                        qr.addData(opts.brCode, 'Byte');
+                        qr.make();
+                        var cnt = qr.getModuleCount();
+                        var qSize = 160;
+                        var qX = 416;
+                        var qY = 120;
+                        var mod = qSize / cnt;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(qX - 8, qY - 8, qSize + 16, qSize + 16);
+                        ctx.strokeStyle = '#cbd5e1';
+                        ctx.strokeRect(qX - 8, qY - 8, qSize + 16, qSize + 16);
+                        ctx.fillStyle = '#0f172a';
+                        for (var qrR = 0; qrR < cnt; qrR++) {
+                            for (var qrC = 0; qrC < cnt; qrC++) {
+                                if (qr.isDark(qrR, qrC)) {
+                                    ctx.fillRect(qX + qrC * mod, qY + qrR * mod, Math.ceil(mod), Math.ceil(mod));
+                                }
+                            }
+                        }
+                    }
                     canvas.toBlob(function(b) { resolve(b); }, 'image/png');
                 } catch (e) { resolve(null); }
             });
@@ -3976,6 +4027,8 @@
                 });
             } else if (action === 'cancel-route-visit' && c) {
                 openCancelVisitModal(c);
+            } else if (action === 'skip-finance-entry' && c) {
+                openSkipFinanceModal(c);
             } else if (action === 'toggle-payment' && c) {
                 if (isClientPaid(c)) reverseClientPaymentAndReceipt(c);
                 else markClientPaidWithAutoReceipt(c);
@@ -4467,7 +4520,20 @@
                   '</div>'
                 : '';
 
-            listEl.innerHTML = undoBanner + (filtered.length === 0
+            var skippedPool = isCurrent ? clients.filter(function(c) { return isClientSkippedInFinanceCycle(c); }) : [];
+            var skippedBanner = skippedPool.length > 0
+                ? '<div id="fin-skipped-bar" class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 rounded-2xl space-y-2 text-xs">' +
+                    '<p class="font-extrabold text-amber-900 dark:text-amber-200">🚫 ' + skippedPool.length + ' cobrança(s) retirada(s) deste mês (visita cancelada):</p>' +
+                    skippedPool.map(function(c) {
+                        return '<div class="flex items-center justify-between gap-2 bg-white/80 dark:bg-[#111827] px-2.5 py-1.5 rounded-xl">' +
+                            '<span class="truncate font-bold">' + escapeHTML(c.name) + ' (' + formatBRL(c.price) + ')</span>' +
+                            '<button type="button" data-restore-finance="' + escapeHTML(c.id) + '" class="px-2.5 py-1 rounded-lg bg-pool-600 text-white font-extrabold text-[11px] shrink-0">↩️ Restaurar</button>' +
+                        '</div>';
+                    }).join('') +
+                  '</div>'
+                : '';
+
+            listEl.innerHTML = undoBanner + skippedBanner + (filtered.length === 0
                 ? '<div class="bg-white dark:bg-[#111827] p-6 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center text-xs text-slate-500">Nenhum lançamento neste filtro.</div>'
                 : filtered.map(function(ent) {
                     var safeId = escapeHTML(ent.id);
@@ -4475,7 +4541,10 @@
                     return '<article class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-[#1e293b] p-3.5 space-y-2.5 shadow-xs">' +
                         '<div class="flex items-center justify-between gap-2">' +
                             '<div><h4 class="font-extrabold text-sm">' + escapeHTML(ent.name) + '</h4><p class="text-xs text-slate-500">' + formatBRL(ent.price) + (ent.planType === 'avulsa' ? typeBadge : ' • Venc. dia ' + escapeHTML(ent.dueDay) + typeBadge) + '</p></div>' +
-                            '<span class="px-2.5 py-1 rounded-full text-[10px] font-black ' + (ent.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') + '">' + (ent.paid ? '✓ PAGO' : 'PENDENTE') + '</span>' +
+                            '<div class="flex items-center gap-1.5 shrink-0">' +
+                                '<span class="px-2.5 py-1 rounded-full text-[10px] font-black ' + (ent.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') + '">' + (ent.paid ? '✓ PAGO' : 'PENDENTE') + '</span>' +
+                                (isCurrent && !ent.paid ? '<button type="button" data-action="skip-finance-entry" data-id="' + safeId + '" title="Retirar da lista de pendentes (mantém cliente)" class="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-black flex items-center justify-center">🚫</button>' : '') +
+                            '</div>' +
                         '</div>' +
                         (isCurrent
                             ? '<div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] grid grid-cols-3 gap-1.5">' +
@@ -4521,6 +4590,42 @@
         on('fin-status-filters', 'click', function(e) {
             var b = e.target.closest('[data-fin-status]');
             if (b) { finStatusFilter = b.getAttribute('data-fin-status'); renderFinanceiro(); }
+        });
+
+        var pendingSkipFinanceClientId = '';
+        function openSkipFinanceModal(c) {
+            if (!c) return;
+            pendingSkipFinanceClientId = c.id;
+            var desc = document.getElementById('skip-finance-desc');
+            if (desc) {
+                desc.innerHTML = 'Deseja retirar <strong>' + escapeHTML(c.name) + '</strong> (' + formatBRL(c.price) + ') da lista de valores a receber deste mês?';
+            }
+            window.openModal('skip-finance-modal');
+        }
+
+        on('btn-confirm-skip-finance', 'click', function() {
+            var c = clients.find(function(x) { return x.id === pendingSkipFinanceClientId; });
+            if (!c) return;
+            var key = getCurrentFinanceCycleKey();
+            var arr = Array.isArray(c.skippedFinanceCycles) ? c.skippedFinanceCycles.slice() : [];
+            if (arr.indexOf(key) === -1) arr.push(key);
+            updateClientRecord(c.id, { skippedFinanceCycles: arr }).then(function() {
+                window.closeModal('skip-finance-modal');
+                showToast('Retirado do financeiro deste mês! Cliente mantido na base.');
+            });
+        });
+
+        on('fin-clients-list', 'click', function(e) {
+            var rBtn = e.target.closest('[data-restore-finance]');
+            if (!rBtn) return;
+            var cid = rBtn.getAttribute('data-restore-finance');
+            var c = clients.find(function(x) { return x.id === cid; });
+            if (!c) return;
+            var key = getCurrentFinanceCycleKey();
+            var arr = (Array.isArray(c.skippedFinanceCycles) ? c.skippedFinanceCycles : []).filter(function(k) { return k !== key; });
+            updateClientRecord(c.id, { skippedFinanceCycles: arr }).then(function() {
+                showToast('Cobrança restaurada na lista do financeiro!');
+            });
         });
 
         on('btn-open-close-month', 'click', function() {
