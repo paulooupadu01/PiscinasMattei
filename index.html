@@ -459,7 +459,7 @@
                         </svg>
                     </div>
                     <h1 id="header-company-title" class="text-base font-extrabold tracking-tight truncate">Piscinas Mattei</h1>
-                    <span id="sync-dot" title="Status de Sincronização" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2"></span>
+                    <span id="sync-dot" title="Sincronização em Tempo Real com Firebase" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2"></span><span id="sync-realtime-badge" class="hidden sm:inline-block px-1.5 py-0.5 rounded-md bg-white/15 text-[9px] font-extrabold uppercase tracking-wider text-white/90 shrink-0">Tempo Real</span>
                 </div>
 
                 <!-- 3 AÇÕES ESSENCIAIS -->
@@ -585,6 +585,8 @@
                         <input type="text" id="route-search-input" placeholder="Buscar na rota..." class="w-full pl-3.5 pr-9 py-2.5 bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] rounded-xl text-xs font-medium">
                         <button type="button" id="btn-clear-route-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">✕</button>
                     </div>
+
+                    <div id="route-cancelled-bar" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 rounded-2xl space-y-2 text-xs"></div>
 
                     <div id="route-empty-state" class="hidden bg-white dark:bg-[#111827] p-8 rounded-2xl border border-slate-200 dark:border-[#1e293b] text-center space-y-2">
                         <p class="text-sm font-extrabold">Nenhuma piscina agendada nesta seleção</p>
@@ -889,12 +891,22 @@
                 <!-- Sub-aba 5.2: PDV Frente de Caixa -->
                 <div id="biz-view-pdv" class="hidden space-y-3">
                     <div class="bg-white dark:bg-[#111827] p-4 rounded-2xl border border-slate-200 dark:border-[#1e293b] space-y-3 shadow-xs">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-extrabold">🛒 PDV — Venda Rápida &amp; Baixa de Estoque</h3>
-                            <span id="pdv-today-total" class="text-xs font-black text-emerald-600">Hoje: R$ 0,00</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-extrabold">🛒 PDV — Produtos &amp; Serviços</h3>
+                            <span id="pdv-today-total" class="text-xs font-black text-emerald-600 shrink-0">Hoje: R$ 0,00</span>
                         </div>
                         <select id="pdv-client-select" class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-xs font-bold"></select>
-                        <div id="pdv-catalog-grid" class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto"></div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-[#0f172a] p-1 rounded-xl flex-1">
+                                <button type="button" data-pdv-tab="products" class="py-1.5 rounded-lg text-xs font-extrabold bg-pool-600 text-white">🧪 Produtos</button>
+                                <button type="button" data-pdv-tab="services" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">🔧 Serviços Extras</button>
+                            </div>
+                            <button type="button" id="btn-pdv-add-item" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-pool-600 text-white text-[11px] font-extrabold shrink-0">+ Novo</button>
+                        </div>
+
+                        <div id="pdv-catalog-grid" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto"></div>
+                        <div id="pdv-services-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
 
                         <div class="p-3 bg-slate-50 dark:bg-[#0f172a] rounded-xl border border-slate-200 dark:border-[#334155] space-y-2">
                             <div class="flex items-center justify-between text-xs font-extrabold">
@@ -1543,6 +1555,81 @@
         </div>
     </div>
 
+    <!-- MODAL EDITAR / ADICIONAR ITEM DO PDV -->
+    <div id="pdv-item-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3 shadow-2xl text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-2.5">
+                <h3 id="pdv-item-modal-title" class="text-base font-black">Editar Item do PDV</h3>
+                <button type="button" data-close-modal="pdv-item-modal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <input type="hidden" id="pdv-edit-id">
+            <input type="hidden" id="pdv-edit-kind" value="product">
+            <div>
+                <label class="block font-bold mb-1">Nome do Produto / Serviço *</label>
+                <input type="text" id="pdv-edit-name" placeholder="Ex: Cloro 65% ou Troca de Registro" class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block font-bold mb-1">Valor (R$) *</label>
+                    <input type="number" step="0.01" min="0" id="pdv-edit-price" placeholder="0,00" class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-black">
+                </div>
+                <div id="pdv-edit-unit-wrap">
+                    <label class="block font-bold mb-1">Unidade</label>
+                    <input type="text" id="pdv-edit-unit" placeholder="kg, L, un" class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
+                </div>
+            </div>
+            <div id="pdv-edit-qty-wrap">
+                <label class="block font-bold mb-1">Quantidade em Estoque</label>
+                <input type="number" step="0.5" min="0" id="pdv-edit-qty" class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-bold">
+            </div>
+            <div id="pdv-edit-desc-wrap" class="hidden">
+                <label class="block font-bold mb-1">Descrição / Detalhes</label>
+                <input type="text" id="pdv-edit-desc" placeholder="Ex: Mão de obra e testes" class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" id="btn-pdv-delete-item" class="hidden px-3.5 py-2.5 bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold rounded-xl">Excluir</button>
+                <button type="button" id="btn-pdv-save-item" class="flex-1 py-3 bg-pool-600 text-white font-extrabold rounded-xl">Salvar Alterações</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRECIFICAÇÃO TROCA DE AREIA DO FILTRO -->
+    <div id="pdv-sand-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3 shadow-2xl text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-2.5">
+                <div>
+                    <h3 class="text-base font-black">⏳ Troca de Areia do Filtro</h3>
+                    <p class="text-[11px] text-slate-500">Precificação sugerida por tamanho da piscina</p>
+                </div>
+                <button type="button" data-close-modal="pdv-sand-modal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <div id="pdv-sand-tiers" class="space-y-1.5"></div>
+            <div>
+                <label class="block font-bold mb-1">Valor Final Cobrado (R$)</label>
+                <input type="number" step="0.01" id="pdv-sand-final-price" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl font-black text-base">
+            </div>
+            <button type="button" id="btn-pdv-add-sand" class="w-full py-3 bg-emerald-600 text-white font-extrabold rounded-xl">+ Adicionar ao Carrinho</button>
+        </div>
+    </div>
+
+    <!-- MODAL REMOVER VISITA CANCELADA DA ROTA -->
+    <div id="cancel-visit-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3.5 shadow-2xl text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-2.5">
+                <h3 class="text-base font-black">🚫 Remover Visita da Rota</h3>
+                <button type="button" data-close-modal="cancel-visit-modal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <p id="cancel-visit-desc" class="text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div class="p-2.5 rounded-xl bg-pool-50 dark:bg-pool-950/60 border border-pool-200 text-pool-800 dark:text-pool-300 font-semibold">
+                ℹ️ O cliente <strong>não</strong> será excluído da aba Clientes nem do Financeiro.
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-close-modal="cancel-visit-modal" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-bold rounded-xl">Manter na Rota</button>
+                <button type="button" id="btn-confirm-cancel-visit" class="py-2.5 bg-rose-600 text-white font-extrabold rounded-xl">Remover Visita</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL FECHAR MÊS -->
     <div id="close-month-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
         <div class="bg-white dark:bg-[#111827] w-full max-w-sm rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3 shadow-2xl text-xs">
@@ -1737,21 +1824,61 @@
             }).then(function(r) { return Boolean(r && r.ok); });
         }
 
+        var syncInFlight = false;
+        var lastSyncTimeStr = '';
+        var localConfigUpdatedAt = parseInt(store.get('pm_config_updated_at') || '0', 10) || 0;
+        var syncChannel = null;
+        try {
+            if (typeof BroadcastChannel === 'function') {
+                syncChannel = new BroadcastChannel('pm_realtime_sync');
+                syncChannel.onmessage = function(ev) {
+                    if (ev && ev.data === 'sync') pullAllFromFirestore(true);
+                };
+            }
+        } catch (e) {}
+
+        function setSyncIndicatorState(state) {
+            var dot = document.getElementById('sync-dot');
+            if (!dot) return;
+            if (state === 'syncing') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 ring-2';
+            } else if (state === 'error') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0 ring-2';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2';
+            }
+        }
+
         function pushCompanyConfigToCloud() {
+            var nowTs = Date.now();
+            localConfigUpdatedAt = nowTs;
+            store.set('pm_config_updated_at', String(nowTs));
+            setSyncIndicatorState('syncing');
             var payload = {
                 companyProfile: companyProfile,
                 pricingConfig: pricingConfig,
                 carStock: carStock,
+                pdvServices: pdvServices,
                 finHistory: finHistory,
                 extraTransactions: extraTransactions,
                 pdvSales: pdvSales,
+                diagHistory: diagHistory,
                 receiptSeq: receiptSeq,
-                updatedAt: Date.now()
+                updatedAt: nowTs
             };
             return firestoreAuthorizedFetch('/empresa_config/geral', {
                 method: 'PATCH',
                 body: JSON.stringify({ fields: toFirestoreValue(payload).mapValue.fields })
-            }).then(function(r) { return Boolean(r && r.ok); });
+            }).then(function(r) {
+                var ok = Boolean(r && r.ok);
+                setSyncIndicatorState(ok ? 'ok' : 'error');
+                if (ok) {
+                    lastSyncTimeStr = new Date().toLocaleTimeString('pt-BR');
+                    if (syncChannel) { try { syncChannel.postMessage('sync'); } catch (e) {} }
+                    updateSyncStatusUI();
+                }
+                return ok;
+            });
         }
 
         function pullCompanyConfigFromCloud() {
@@ -1760,12 +1887,22 @@
                 .then(function(docItem) {
                     if (!docItem || !docItem.fields) return false;
                     var parsed = fromFirestoreValue({ mapValue: { fields: docItem.fields } }) || {};
+                    var remoteTs = Number(parsed.updatedAt) || 0;
+                    if (remoteTs > 0 && localConfigUpdatedAt > remoteTs + 1500) {
+                        return false;
+                    }
+                    if (remoteTs > 0) {
+                        localConfigUpdatedAt = remoteTs;
+                        store.set('pm_config_updated_at', String(remoteTs));
+                    }
                     if (parsed.companyProfile) companyProfile = Object.assign({}, DEFAULT_COMPANY, parsed.companyProfile);
                     if (parsed.pricingConfig) pricingConfig = Object.assign({}, DEFAULT_PRICING, parsed.pricingConfig);
                     if (Array.isArray(parsed.carStock) && parsed.carStock.length > 0) carStock = parsed.carStock;
+                    if (Array.isArray(parsed.pdvServices) && parsed.pdvServices.length > 0) pdvServices = parsed.pdvServices;
                     if (Array.isArray(parsed.finHistory)) finHistory = parsed.finHistory;
                     if (Array.isArray(parsed.extraTransactions)) extraTransactions = parsed.extraTransactions;
                     if (Array.isArray(parsed.pdvSales)) pdvSales = parsed.pdvSales;
+                    if (Array.isArray(parsed.diagHistory)) diagHistory = parsed.diagHistory;
                     if (parsed.receiptSeq) receiptSeq = Math.max(receiptSeq, parseInt(parsed.receiptSeq, 10) || 104);
                     persistLocalState();
                     updateSyncStatusUI();
@@ -1775,12 +1912,20 @@
         }
 
         function pullAllFromFirestore(silent) {
+            if (syncInFlight) return Promise.resolve(false);
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                setSyncIndicatorState('error');
+                return Promise.resolve(false);
+            }
+            syncInFlight = true;
+            if (!silent) setSyncIndicatorState('syncing');
             return pullCompanyConfigFromCloud().then(function() {
                 return firestoreAuthorizedFetch('/clientes?pageSize=200', { method: 'GET' });
             })
                 .then(function(r) {
                     if (!r) return null;
                     if (!r.ok) {
+                        setSyncIndicatorState('error');
                         if (!silent) showToast('Erro Firebase (' + r.status + '): faça login com seu e-mail.');
                         return null;
                     }
@@ -1791,6 +1936,9 @@
                     var docs = Array.isArray(data.documents) ? data.documents : [];
                     if (docs.length === 0) {
                         clients.forEach(function(c) { pushClientDocToCloud(c); syncClientPortal(c); });
+                        setSyncIndicatorState('ok');
+                        lastSyncTimeStr = new Date().toLocaleTimeString('pt-BR');
+                        updateSyncStatusUI();
                         if (!silent) showToast('Dados sincronizados com o Firebase!');
                         return true;
                     }
@@ -1801,21 +1949,45 @@
                         parsed.id = docId;
                         return parsed;
                     });
+                    var localMap = {};
+                    clients.forEach(function(lc) { localMap[lc.id] = lc; });
                     var remoteMap = {};
                     remoteClients.forEach(function(rc) { remoteMap[rc.id] = rc; });
-                    var merged = remoteClients.slice();
+                    var merged = remoteClients.map(function(rc) {
+                        var lc = localMap[rc.id];
+                        if (lc && (Number(lc.updatedAt) || 0) > (Number(rc.updatedAt) || 0) + 1500) {
+                            pushClientDocToCloud(lc);
+                            return lc;
+                        }
+                        return rc;
+                    });
                     clients.forEach(function(lc) {
                         if (!remoteMap[lc.id] && String(lc.id).indexOf('demo_') !== 0) {
                             merged.push(lc);
                             pushClientDocToCloud(lc);
                         }
                     });
+                    var changed = JSON.stringify(clients) !== JSON.stringify(merged);
                     clients = merged;
                     persistLocalState();
-                    refreshAllViews();
-                    syncAllClientPortals();
-                    if (!silent) showToast('Sincronizado com Firebase (' + clients.length + ' clientes)!');
+                    if (changed || !silent) {
+                        refreshAllViews();
+                    }
+                    lastSyncTimeStr = new Date().toLocaleTimeString('pt-BR');
+                    setSyncIndicatorState('ok');
+                    updateSyncStatusUI();
+                    if (!silent) {
+                        syncAllClientPortals();
+                        showToast('Sincronizado com Firebase (' + clients.length + ' clientes)!');
+                    }
                     return true;
+                })
+                .catch(function() {
+                    setSyncIndicatorState('error');
+                    return false;
+                })
+                .finally(function() {
+                    syncInFlight = false;
                 });
         }
 
@@ -1863,7 +2035,7 @@
         };
 
         window.closeAllModals = function() {
-            ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal', 'pwa-install-modal'].forEach(function(id) {
+            ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal', 'pwa-install-modal', 'pdv-item-modal', 'pdv-sand-modal', 'cancel-visit-modal'].forEach(function(id) {
                 var m = document.getElementById(id);
                 if (m) m.classList.add('hidden');
             });
@@ -2105,6 +2277,22 @@
         var carStock = safeParseArr('pm_stock_v1', DEFAULT_STOCK);
         var extraTransactions = safeParseArr('pm_extra_tx_v1', []);
         var pdvSales = safeParseArr('pm_pdv_sales_v1', []);
+        var DEFAULT_PDV_SERVICES = [
+            { id: 'srv_areia', name: 'Troca de Areia do Filtro', desc: 'Preço automático por litragem', price: 290, isSandService: true },
+            { id: 'srv_motobomba', name: 'Retirada e Instalação de Motobomba', desc: 'Desmontagem, testes e reinstalação', price: 265 },
+            { id: 'srv_filtro', name: 'Troca de Filtro Completo', desc: 'Substituição + conexões hidráulicas', price: 435 },
+            { id: 'srv_crepinas', name: 'Troca de Crepinas / Válvula Seletora', desc: 'Abertura do filtro, revisão e vedação', price: 180 },
+            { id: 'srv_choque', name: 'Recuperação Água Verde (Choque)', desc: 'Oxidação, algicida e decantação', price: 180 },
+            { id: 'srv_pos_obra', name: 'Limpeza Pesada / Pós-Obra', desc: 'Aspiração drenando + escovação', price: 250 }
+        ];
+        var SAND_FILTER_TIERS = [
+            { id: 't1', maxVol: 20000, label: 'Até 20.000 L', filterInfo: 'Filtro 25–50 kg (1–2 sacos 25kg)', price: 220 },
+            { id: 't2', maxVol: 35000, label: '21.000 a 35.000 L', filterInfo: 'Filtro 50–75 kg (2–3 sacos 25kg)', price: 290 },
+            { id: 't3', maxVol: 50000, label: '36.000 a 50.000 L', filterInfo: 'Filtro 100 kg (4 sacos 25kg)', price: 370 },
+            { id: 't4', maxVol: 75000, label: '51.000 a 75.000 L', filterInfo: 'Filtro 125–150 kg (5–6 sacos 25kg)', price: 460 },
+            { id: 't5', maxVol: 9999999, label: 'Acima de 75.000 L', filterInfo: 'Filtro 175–200+ kg (7–8+ sacos 25kg)', price: 590 }
+        ];
+        var pdvServices = safeParseArr('pm_pdv_services_v1', DEFAULT_PDV_SERVICES);
         var diagHistory = safeParseArr('pm_diag_history_v1', []);
         var receiptSeq = parseInt(store.get('pm_receipt_seq_v1') || '104', 10) || 104;
 
@@ -2139,6 +2327,7 @@
             store.set('pm_stock_v1', JSON.stringify(carStock));
             store.set('pm_extra_tx_v1', JSON.stringify(extraTransactions));
             store.set('pm_pdv_sales_v1', JSON.stringify(pdvSales));
+            store.set('pm_pdv_services_v1', JSON.stringify(pdvServices));
             store.set('pm_diag_history_v1', JSON.stringify(diagHistory));
             store.set('pm_receipt_seq_v1', String(receiptSeq));
         }
@@ -2161,9 +2350,31 @@
         function isClientCompleted(c) { return Boolean(c && c.completed === true); }
         function isClientProductsMode(c) { return Boolean(c && c.productMode === 'cliente'); }
 
+        function getCurrentWeekDateForDay(dayName) {
+            var idxMap = { 'Segunda': 1, 'Terça': 2, 'Quarta': 3, 'Quinta': 4, 'Sexta': 5, 'Sábado': 6, 'Domingo': 0 };
+            var targetIdx = Object.prototype.hasOwnProperty.call(idxMap, dayName) ? idxMap[dayName] : 1;
+            var now = new Date();
+            var curDay = now.getDay();
+            var mondayOffset = curDay === 0 ? -6 : (1 - curDay);
+            var targetOffset = targetIdx === 0 ? 6 : (targetIdx - 1);
+            var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + mondayOffset + targetOffset);
+            return toISODate(dt);
+        }
+
+        function getRouteTargetDateISO(c) {
+            if (!c) return toISODate(new Date());
+            if (!isClientMensal(c) && c.visitDate) return c.visitDate;
+            return getCurrentWeekDateForDay(c.day || 'Segunda');
+        }
+
+        function isVisitCancelledForDate(c, iso) {
+            return Boolean(c && Array.isArray(c.cancelledDates) && c.cancelledDates.indexOf(iso) !== -1);
+        }
+
         function isClientActiveOnRoute(c) {
             if (!c) return false;
             if (!isClientMensal(c) && isClientCompleted(c)) return false;
+            if (isVisitCancelledForDate(c, getRouteTargetDateISO(c))) return false;
             return true;
         }
 
@@ -2579,7 +2790,7 @@
             var cfgEmail = document.getElementById('cfg-user-email');
             if (cloudSession && cloudSession.email) {
                 if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 ring-2';
-                if (cfgStatus) cfgStatus.textContent = 'Firebase Online';
+                if (cfgStatus) cfgStatus.textContent = 'Firebase Tempo Real' + (lastSyncTimeStr ? ' (' + lastSyncTimeStr + ')' : '');
                 if (cfgEmail) cfgEmail.textContent = cloudSession.email;
             } else {
                 if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0 ring-2';
@@ -2603,8 +2814,10 @@
             clearInterval(cloudSyncPollTimer);
             pullAllFromFirestore(true);
             cloudSyncPollTimer = setInterval(function() {
-                pullAllFromFirestore(true);
-            }, 30000);
+                if (document.visibilityState === 'visible') {
+                    pullAllFromFirestore(true);
+                }
+            }, 4000);
         }
 
         function showLoginScreen() {
@@ -2620,6 +2833,12 @@
             if (cloudSession && cloudSession.email) pullAllFromFirestore(true);
         });
         window.addEventListener('offline', updateSyncStatusUI);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible' && cloudSession && cloudSession.email) pullAllFromFirestore(true);
+        });
+        window.addEventListener('focus', function() {
+            if (cloudSession && cloudSession.email) pullAllFromFirestore(true);
+        });
 
         if (cloudSession && cloudSession.email && cloudSession.idToken) {
             enterAppShell();
@@ -2864,6 +3083,7 @@
                     '<div class="flex items-center gap-1 shrink-0">' +
                         '<button type="button" data-action="open-portal-vip" data-id="' + safeId + '" title="Portal VIP" class="px-2 py-1.5 rounded-lg bg-pool-50 dark:bg-pool-950 text-pool-700 dark:text-pool-300 text-xs font-extrabold">🔗</button>' +
                         '<button type="button" data-action="edit-client" data-id="' + safeId + '" title="Editar" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] text-xs font-bold">✎</button>' +
+                        '<button type="button" data-action="cancel-route-visit" data-id="' + safeId + '" title="Remover visita da rota (mantém cliente)" class="px-2 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-extrabold">🚫</button>' +
                     '</div>' +
                 '</div>' +
                 '<div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100 dark:border-[#1e293b]">' +
@@ -2904,6 +3124,25 @@
             document.getElementById('route-progress-bar').style.width = pct + '%';
             document.getElementById('route-progress-percent').textContent = pct + '% concluído';
 
+            var cancelledPool = clients.filter(function(c) {
+                var matchDay = selectedRouteDay === 'Todos' || (c.day || 'Segunda') === selectedRouteDay;
+                return matchDay && isVisitCancelledForDate(c, getRouteTargetDateISO(c));
+            });
+            var cancelBar = document.getElementById('route-cancelled-bar');
+            if (cancelBar) {
+                cancelBar.classList.toggle('hidden', cancelledPool.length === 0);
+                if (cancelledPool.length > 0) {
+                    cancelBar.innerHTML = '<p class="font-extrabold text-amber-900 dark:text-amber-200">🚫 ' + cancelledPool.length + ' visita(s) removida(s) desta rota:</p>' +
+                        cancelledPool.map(function(c) {
+                            var iso = getRouteTargetDateISO(c);
+                            return '<div class="flex items-center justify-between gap-2 bg-white/80 dark:bg-[#111827] px-2.5 py-1.5 rounded-xl">' +
+                                '<span class="truncate font-bold">' + escapeHTML(c.name) + ' (' + formatDateBR(iso) + ')</span>' +
+                                '<button type="button" data-restore-visit="' + escapeHTML(c.id) + '" data-visit-date="' + escapeHTML(iso) + '" class="px-2.5 py-1 rounded-lg bg-pool-600 text-white font-extrabold text-[11px] shrink-0">↩️ Restaurar</button>' +
+                            '</div>';
+                        }).join('');
+                }
+            }
+
             var emptyEl = document.getElementById('route-empty-state');
             var listEl = document.getElementById('route-cards-container');
             if (emptyEl && listEl) {
@@ -2918,6 +3157,7 @@
             if (dayName === 'Domingo') return [];
 
             return clients.filter(function(c) {
+                if (isVisitCancelledForDate(c, iso)) return false;
                 if (!isClientMensal(c)) {
                     return c.visitDate ? c.visitDate === iso : false;
                 }
@@ -3734,6 +3974,8 @@
                 updateClientRecord(c.id, { completed: nextDone, lastVisitDate: nowStr, portalVisits: visits.slice(0, 10) }).then(function() {
                     showToast(nextDone ? 'Visita concluída em ' + c.name + '!' : 'Visita reaberta.');
                 });
+            } else if (action === 'cancel-route-visit' && c) {
+                openCancelVisitModal(c);
             } else if (action === 'toggle-payment' && c) {
                 if (isClientPaid(c)) reverseClientPaymentAndReceipt(c);
                 else markClientPaidWithAutoReceipt(c);
@@ -3856,6 +4098,7 @@
             diagHistory.unshift({ id: 'd_' + Date.now(), clientName: clientObj ? clientObj.name : 'Avulso', date: new Date().toLocaleDateString('pt-BR'), summary: prodSummary });
             diagHistory = diagHistory.slice(0, 12);
             persistLocalState();
+            pushCompanyConfigToCloud();
             renderDiagnosticsHistory();
 
             document.getElementById('rep-ph').value = ph;
@@ -4307,20 +4550,88 @@
             showToast('Mês "' + lbl + '" arquivado! Mês atual zerado apenas com recorrentes.');
         });
 
-        // PDV Frente de Caixa
+        // Cancelamento de visita na rota (mantém cliente na base)
+        var pendingCancelClientId = '';
+        var pendingCancelDateISO = '';
+        function openCancelVisitModal(c) {
+            if (!c) return;
+            pendingCancelClientId = c.id;
+            pendingCancelDateISO = (currentRouteView === 'dia') ? toISODate(calendarRefDate) : getRouteTargetDateISO(c);
+            var desc = document.getElementById('cancel-visit-desc');
+            if (desc) {
+                desc.innerHTML = 'Deseja remover a visita de <strong>' + escapeHTML(c.name) + '</strong> do dia <strong>' + formatDateBR(pendingCancelDateISO) + '</strong> da rota?';
+            }
+            window.openModal('cancel-visit-modal');
+        }
+
+        on('btn-confirm-cancel-visit', 'click', function() {
+            var c = clients.find(function(x) { return x.id === pendingCancelClientId; });
+            if (!c || !pendingCancelDateISO) return;
+            var arr = Array.isArray(c.cancelledDates) ? c.cancelledDates.slice() : [];
+            if (arr.indexOf(pendingCancelDateISO) === -1) arr.push(pendingCancelDateISO);
+            updateClientRecord(c.id, { cancelledDates: arr }).then(function() {
+                window.closeModal('cancel-visit-modal');
+                showToast('Visita removida da rota! Cliente mantido na base.');
+            });
+        });
+
+        on('route-cancelled-bar', 'click', function(e) {
+            var btn = e.target.closest('[data-restore-visit]');
+            if (!btn) return;
+            var cid = btn.getAttribute('data-restore-visit');
+            var iso = btn.getAttribute('data-visit-date');
+            var c = clients.find(function(x) { return x.id === cid; });
+            if (!c) return;
+            var arr = (Array.isArray(c.cancelledDates) ? c.cancelledDates : []).filter(function(d) { return d !== iso; });
+            updateClientRecord(c.id, { cancelledDates: arr }).then(function() {
+                showToast('Visita restaurada na rota!');
+            });
+        });
+
+        // PDV Frente de Caixa (Produtos Editáveis + Serviços Extras + Troca de Areia)
         var pdvCart = [];
+        var currentPdvTab = 'products';
+
         function renderPdvView() {
             var totToday = pdvSales.reduce(function(a, b) { return a + (parseFloat(b.total) || 0); }, 0);
             document.getElementById('pdv-today-total').textContent = 'Hoje: ' + formatBRL(totToday);
 
+            document.querySelectorAll('[data-pdv-tab]').forEach(function(btn) {
+                var act = btn.getAttribute('data-pdv-tab') === currentPdvTab;
+                btn.className = act ? 'py-1.5 rounded-lg text-xs font-extrabold bg-pool-600 text-white' : 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+            });
+
             var grid = document.getElementById('pdv-catalog-grid');
+            var srvGrid = document.getElementById('pdv-services-grid');
+            if (grid) grid.classList.toggle('hidden', currentPdvTab !== 'products');
+            if (srvGrid) srvGrid.classList.toggle('hidden', currentPdvTab !== 'services');
+
             if (grid) {
                 grid.innerHTML = carStock.map(function(it) {
-                    return '<button type="button" data-pdv-add="' + escapeHTML(it.id) + '" class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-left">' +
-                        '<p class="text-xs font-extrabold truncate">' + escapeHTML(it.name) + '</p>' +
-                        '<p class="text-[11px] text-slate-500">Estoque: ' + it.qty + ' ' + it.unit + '</p>' +
-                        '<p class="text-xs font-black text-pool-600 mt-0.5">' + formatBRL(it.price || 25) + '</p>' +
-                    '</button>';
+                    var safeId = escapeHTML(it.id);
+                    return '<div class="relative p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] flex flex-col justify-between gap-1">' +
+                        '<button type="button" data-pdv-edit-product="' + safeId + '" title="Editar Produto/Valor" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#334155] text-[10px] font-bold flex items-center justify-center">✎</button>' +
+                        '<button type="button" data-pdv-add="' + safeId + '" class="text-left pr-6">' +
+                            '<p class="text-xs font-extrabold truncate">' + escapeHTML(it.name) + '</p>' +
+                            '<p class="text-[11px] text-slate-500">Estoque: ' + it.qty + ' ' + escapeHTML(it.unit || 'un') + '</p>' +
+                            '<p class="text-xs font-black text-pool-600 mt-0.5">' + formatBRL(it.price || 25) + '</p>' +
+                        '</button>' +
+                    '</div>';
+                }).join('');
+            }
+
+            if (srvGrid) {
+                srvGrid.innerHTML = pdvServices.map(function(srv) {
+                    var safeId = escapeHTML(srv.id);
+                    var priceTxt = srv.isSandService ? 'A partir de ' + formatBRL(220) : formatBRL(srv.price || 0);
+                    return '<div class="relative p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] flex flex-col justify-between gap-1">' +
+                        '<button type="button" data-pdv-edit-service="' + safeId + '" title="Editar Serviço/Valor" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#334155] text-[10px] font-bold flex items-center justify-center">✎</button>' +
+                        '<button type="button" data-pdv-add-srv="' + safeId + '" class="text-left pr-6">' +
+                            '<p class="text-xs font-extrabold truncate">' + escapeHTML(srv.name) + '</p>' +
+                            '<p class="text-[10px] text-slate-500 truncate">' + escapeHTML(srv.desc || 'Serviço extra') + '</p>' +
+                            '<p class="text-xs font-black text-emerald-600 mt-0.5">' + priceTxt + '</p>' +
+                        '</button>' +
+                    '</div>';
                 }).join('');
             }
             renderPdvCart();
@@ -4333,35 +4644,242 @@
             var total = pdvCart.reduce(function(a, b) { return a + b.price * b.qty; }, 0);
             document.getElementById('pdv-cart-total').textContent = formatBRL(total);
             box.innerHTML = pdvCart.length === 0
-                ? '<p class="text-slate-400">Toque nos produtos acima para adicionar.</p>'
-                : pdvCart.map(function(c) { return '<div class="flex justify-between"><span>' + c.qty + 'x ' + escapeHTML(c.name) + '</span><strong>' + formatBRL(c.price * c.qty) + '</strong></div>'; }).join('');
+                ? '<p class="text-slate-400">Toque nos produtos ou serviços acima para adicionar.</p>'
+                : pdvCart.map(function(c, idx) {
+                    return '<div class="flex items-center justify-between gap-2 bg-white dark:bg-[#111827] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#334155]">' +
+                        '<div class="min-w-0 flex-1">' +
+                            '<p class="font-bold truncate">' + escapeHTML(c.name) + '</p>' +
+                            '<div class="flex items-center gap-1 mt-0.5">' +
+                                '<button type="button" data-cart-qty="' + idx + '" data-delta="-1" class="w-5 h-5 rounded bg-slate-100 dark:bg-[#1e293b] font-black">−</button>' +
+                                '<span class="font-black px-1">' + c.qty + '</span>' +
+                                '<button type="button" data-cart-qty="' + idx + '" data-delta="1" class="w-5 h-5 rounded bg-slate-100 dark:bg-[#1e293b] font-black">+</button>' +
+                                '<span class="text-[10px] text-slate-400 ml-1">x R$</span>' +
+                                '<input type="number" step="0.01" min="0" data-cart-price="' + idx + '" value="' + Number(c.price).toFixed(2) + '" class="w-16 px-1.5 py-0.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded text-[11px] font-black">' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1.5 shrink-0">' +
+                            '<strong class="text-emerald-600">' + formatBRL(c.price * c.qty) + '</strong>' +
+                            '<button type="button" data-cart-remove="' + idx + '" class="text-rose-500 font-black px-1">✕</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
         }
 
+        document.querySelectorAll('[data-pdv-tab]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                currentPdvTab = btn.getAttribute('data-pdv-tab');
+                renderPdvView();
+            });
+        });
+
+        function openPdvItemModal(kind, item) {
+            document.getElementById('pdv-edit-kind').value = kind;
+            document.getElementById('pdv-edit-id').value = item ? item.id : '';
+            document.getElementById('pdv-item-modal-title').textContent = item
+                ? (kind === 'product' ? '✏️ Editar Produto' : '✏️ Editar Serviço')
+                : (kind === 'product' ? '+ Novo Produto' : '+ Novo Serviço Extra');
+            document.getElementById('pdv-edit-name').value = item ? (item.name || '') : '';
+            document.getElementById('pdv-edit-price').value = item ? (item.price || 0) : '';
+            document.getElementById('pdv-edit-unit').value = item ? (item.unit || 'un') : 'un';
+            document.getElementById('pdv-edit-qty').value = item ? (item.qty !== undefined ? item.qty : 5) : 5;
+            document.getElementById('pdv-edit-desc').value = item ? (item.desc || '') : '';
+
+            document.getElementById('pdv-edit-unit-wrap').classList.toggle('hidden', kind !== 'product');
+            document.getElementById('pdv-edit-qty-wrap').classList.toggle('hidden', kind !== 'product');
+            document.getElementById('pdv-edit-desc-wrap').classList.toggle('hidden', kind === 'product');
+            document.getElementById('btn-pdv-delete-item').classList.toggle('hidden', !item);
+            window.openModal('pdv-item-modal');
+        }
+
+        on('btn-pdv-add-item', 'click', function() {
+            openPdvItemModal(currentPdvTab === 'services' ? 'service' : 'product', null);
+        });
+
+        on('btn-pdv-save-item', 'click', function() {
+            var kind = document.getElementById('pdv-edit-kind').value;
+            var id = document.getElementById('pdv-edit-id').value;
+            var name = document.getElementById('pdv-edit-name').value.trim();
+            var price = parseFloat(document.getElementById('pdv-edit-price').value) || 0;
+            if (!name) return;
+
+            if (kind === 'product') {
+                var unit = document.getElementById('pdv-edit-unit').value.trim() || 'un';
+                var qty = parseFloat(document.getElementById('pdv-edit-qty').value) || 0;
+                if (id) {
+                    carStock = carStock.map(function(st) {
+                        return st.id === id ? Object.assign({}, st, { name: name, price: price, unit: unit, qty: qty }) : st;
+                    });
+                } else {
+                    carStock.push({ id: 'st_' + Date.now(), name: name, unit: unit, qty: qty, min: 2, price: price });
+                }
+            } else {
+                var desc = document.getElementById('pdv-edit-desc').value.trim() || 'Serviço extra';
+                if (id) {
+                    pdvServices = pdvServices.map(function(sv) {
+                        return sv.id === id ? Object.assign({}, sv, { name: name, price: price, desc: desc }) : sv;
+                    });
+                } else {
+                    pdvServices.push({ id: 'srv_' + Date.now(), name: name, price: price, desc: desc });
+                }
+            }
+            persistLocalState();
+            pushCompanyConfigToCloud();
+            renderPdvView();
+            renderCarStock();
+            window.closeModal('pdv-item-modal');
+            showToast('Catálogo atualizado e sincronizado!');
+        });
+
+        on('btn-pdv-delete-item', 'click', function() {
+            var kind = document.getElementById('pdv-edit-kind').value;
+            var id = document.getElementById('pdv-edit-id').value;
+            if (!id) return;
+            if (kind === 'product') {
+                carStock = carStock.filter(function(st) { return st.id !== id; });
+            } else {
+                pdvServices = pdvServices.filter(function(sv) { return sv.id !== id; });
+            }
+            persistLocalState();
+            pushCompanyConfigToCloud();
+            renderPdvView();
+            renderCarStock();
+            window.closeModal('pdv-item-modal');
+            showToast('Item removido do catálogo.');
+        });
+
+        var selectedSandTier = SAND_FILTER_TIERS[1];
+        function openSandServiceModal() {
+            var cId = (document.getElementById('pdv-client-select') || {}).value;
+            var client = clients.find(function(x) { return x.id === cId; });
+            var vol = client && client.volume ? parseInt(client.volume, 10) : 25000;
+            selectedSandTier = SAND_FILTER_TIERS.find(function(t) { return vol <= t.maxVol; }) || SAND_FILTER_TIERS[1];
+            renderSandTiers();
+            window.openModal('pdv-sand-modal');
+        }
+
+        function renderSandTiers() {
+            var box = document.getElementById('pdv-sand-tiers');
+            if (!box) return;
+            box.innerHTML = SAND_FILTER_TIERS.map(function(t) {
+                var act = selectedSandTier && selectedSandTier.id === t.id;
+                return '<button type="button" data-pick-sand-tier="' + t.id + '" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 ' + (act ? 'border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60' : 'border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#0f172a]') + '">' +
+                    '<div><p class="font-extrabold">' + escapeHTML(t.label) + '</p><p class="text-[10px] text-slate-500">' + escapeHTML(t.filterInfo) + '</p></div>' +
+                    '<span class="font-black text-emerald-600 shrink-0">' + formatBRL(t.price) + '</span>' +
+                '</button>';
+            }).join('');
+            document.getElementById('pdv-sand-final-price').value = selectedSandTier ? selectedSandTier.price : 290;
+        }
+
+        on('pdv-sand-tiers', 'click', function(e) {
+            var b = e.target.closest('[data-pick-sand-tier]');
+            if (!b) return;
+            var t = SAND_FILTER_TIERS.find(function(x) { return x.id === b.getAttribute('data-pick-sand-tier'); });
+            if (t) { selectedSandTier = t; renderSandTiers(); }
+        });
+
+        on('btn-pdv-add-sand', 'click', function() {
+            var price = parseFloat(document.getElementById('pdv-sand-final-price').value) || 0;
+            var label = 'Troca de Areia (' + (selectedSandTier ? selectedSandTier.label : 'Filtro') + ')';
+            pdvCart.push({ id: 'srv_areia_' + Date.now(), kind: 'service', name: label, price: price, qty: 1 });
+            renderPdvCart();
+            window.closeModal('pdv-sand-modal');
+            showToast('Serviço adicionado ao carrinho!');
+        });
+
         on('pdv-catalog-grid', 'click', function(e) {
+            var editBtn = e.target.closest('[data-pdv-edit-product]');
+            if (editBtn) {
+                var it = carStock.find(function(x) { return x.id === editBtn.getAttribute('data-pdv-edit-product'); });
+                if (it) openPdvItemModal('product', it);
+                return;
+            }
             var b = e.target.closest('[data-pdv-add]');
             if (!b) return;
             var item = carStock.find(function(x) { return x.id === b.getAttribute('data-pdv-add'); });
             if (!item || item.qty <= 0) { showToast('Sem estoque!'); return; }
             var ex = pdvCart.find(function(x) { return x.id === item.id; });
             if (ex) ex.qty += 1;
-            else pdvCart.push({ id: item.id, name: item.name, price: parseFloat(item.price) || 25, qty: 1 });
+            else pdvCart.push({ id: item.id, kind: 'product', name: item.name, price: parseFloat(item.price) || 25, qty: 1 });
             renderPdvCart();
         });
+
+        on('pdv-services-grid', 'click', function(e) {
+            var editBtn = e.target.closest('[data-pdv-edit-service]');
+            if (editBtn) {
+                var srv = pdvServices.find(function(x) { return x.id === editBtn.getAttribute('data-pdv-edit-service'); });
+                if (srv) openPdvItemModal('service', srv);
+                return;
+            }
+            var b = e.target.closest('[data-pdv-add-srv]');
+            if (!b) return;
+            var s = pdvServices.find(function(x) { return x.id === b.getAttribute('data-pdv-add-srv'); });
+            if (!s) return;
+            if (s.isSandService) {
+                openSandServiceModal();
+                return;
+            }
+            var ex = pdvCart.find(function(x) { return x.id === s.id; });
+            if (ex) ex.qty += 1;
+            else pdvCart.push({ id: s.id, kind: 'service', name: s.name, price: parseFloat(s.price) || 0, qty: 1 });
+            renderPdvCart();
+        });
+
+        on('pdv-cart-items', 'click', function(e) {
+            var qtyBtn = e.target.closest('[data-cart-qty]');
+            if (qtyBtn) {
+                var idx = parseInt(qtyBtn.getAttribute('data-cart-qty'), 10);
+                var delta = parseInt(qtyBtn.getAttribute('data-delta'), 10) || 0;
+                if (pdvCart[idx]) {
+                    pdvCart[idx].qty += delta;
+                    if (pdvCart[idx].qty <= 0) pdvCart.splice(idx, 1);
+                    renderPdvCart();
+                }
+                return;
+            }
+            var remBtn = e.target.closest('[data-cart-remove]');
+            if (remBtn) {
+                var rIdx = parseInt(remBtn.getAttribute('data-cart-remove'), 10);
+                pdvCart.splice(rIdx, 1);
+                renderPdvCart();
+            }
+        });
+
+        on('pdv-cart-items', 'change', function(e) {
+            var pInp = e.target.closest('[data-cart-price]');
+            if (pInp) {
+                var idx = parseInt(pInp.getAttribute('data-cart-price'), 10);
+                if (pdvCart[idx]) {
+                    pdvCart[idx].price = Math.max(0, parseFloat(pInp.value) || 0);
+                    renderPdvCart();
+                }
+            }
+        });
+
         on('btn-pdv-clear', 'click', function() { pdvCart = []; renderPdvCart(); });
         on('btn-pdv-checkout', 'click', function() {
             if (pdvCart.length === 0) return;
             var total = pdvCart.reduce(function(a, b) { return a + b.price * b.qty; }, 0);
+            var cId = (document.getElementById('pdv-client-select') || {}).value;
+            var clientObj = clients.find(function(x) { return x.id === cId; });
             carStock = carStock.map(function(st) {
-                var sold = pdvCart.find(function(c) { return c.id === st.id; });
+                var sold = pdvCart.find(function(c) { return c.kind === 'product' && c.id === st.id; });
                 return sold ? Object.assign({}, st, { qty: Math.max(0, st.qty - sold.qty) }) : st;
             });
-            pdvSales.unshift({ id: 'sale_' + Date.now(), total: total, date: new Date().toLocaleDateString('pt-BR') });
+            pdvSales.unshift({
+                id: 'sale_' + Date.now(),
+                clientId: clientObj ? clientObj.id : '',
+                clientName: clientObj ? clientObj.name : 'Balcão',
+                items: pdvCart.map(function(c) { return c.qty + 'x ' + c.name; }).join(', '),
+                total: total,
+                date: new Date().toLocaleDateString('pt-BR')
+            });
             pdvCart = [];
             persistLocalState();
             pushCompanyConfigToCloud();
             renderPdvView();
+            renderCarStock();
             renderDashboard();
-            showToast('Venda de ' + formatBRL(total) + ' concluída!');
+            showToast('Venda de ' + formatBRL(total) + ' concluída e sincronizada!');
         });
 
         // Estoque do Carro
