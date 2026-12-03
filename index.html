@@ -1171,15 +1171,28 @@
                 <button type="button" data-close-modal="portal-vip-modal" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1e293b] flex items-center justify-center font-bold">✕</button>
             </div>
 
-            <div class="p-3 bg-slate-50 dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-[#334155] space-y-1.5">
-                <p class="text-[11px] font-bold text-slate-500">Link Exclusivo do Cliente (Sem Senha):</p>
-                <p id="vip-modal-url" class="text-xs font-mono text-pool-700 dark:text-pool-300 break-all select-all"></p>
+            <div class="space-y-2">
+                <p id="vip-admin-label" class="text-[11px] font-extrabold uppercase text-pool-700 dark:text-pool-300">🔗 Link Exclusivo do Cliente (Sem Senha):</p>
+                <div class="p-3 bg-slate-50 dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-[#334155] space-y-1.5">
+                    <p id="vip-modal-url" class="text-xs font-mono text-pool-700 dark:text-pool-300 break-all select-all"></p>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <button type="button" id="btn-vip-copy-link" class="py-2.5 bg-pool-600 text-white font-extrabold rounded-xl">📋 Copiar</button>
+                    <button type="button" id="btn-vip-preview" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-extrabold rounded-xl">👁️ Abrir</button>
+                    <button type="button" id="btn-vip-send-whatsapp" class="py-2.5 bg-[#25D366] text-white font-extrabold rounded-xl">📲 WhatsApp</button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 text-xs">
-                <button type="button" id="btn-vip-copy-link" class="py-2.5 bg-pool-600 text-white font-extrabold rounded-xl">📋 Copiar</button>
-                <button type="button" id="btn-vip-preview" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-extrabold rounded-xl">👁️ Abrir</button>
-                <button type="button" id="btn-vip-send-whatsapp" class="py-2.5 bg-[#25D366] text-white font-extrabold rounded-xl">📲 WhatsApp</button>
+            <div id="vip-resident-box" class="hidden pt-3 border-t border-slate-200 dark:border-[#1e293b] space-y-2">
+                <p class="text-[11px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300">🏘️ Portal dos Moradores (Condomínio):</p>
+                <div class="p-3 bg-emerald-50/60 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800 space-y-1.5">
+                    <p id="vip-resident-url" class="text-xs font-mono text-emerald-700 dark:text-emerald-300 break-all select-all"></p>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <button type="button" id="btn-vip-res-copy" class="py-2.5 bg-emerald-600 text-white font-extrabold rounded-xl">📋 Copiar</button>
+                    <button type="button" id="btn-vip-res-preview" class="py-2.5 bg-slate-100 dark:bg-[#1e293b] font-extrabold rounded-xl">👁️ Abrir</button>
+                    <button type="button" id="btn-vip-res-whatsapp" class="py-2.5 bg-[#25D366] text-white font-extrabold rounded-xl">📲 WhatsApp</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1282,6 +1295,31 @@
                 <div>
                     <label class="block font-bold mb-1">Observações Técnicas / Acesso</label>
                     <input type="text" id="client-notes" placeholder="Ex: Senha portão, filtro, pet..." class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
+                </div>
+
+                <div class="p-3 rounded-2xl bg-pool-50/70 dark:bg-pool-950/40 border border-pool-200 dark:border-[#1e293b] space-y-2.5">
+                    <label class="flex items-center gap-2 cursor-pointer font-extrabold text-pool-800 dark:text-pool-300">
+                        <input type="checkbox" id="client-is-condo" class="w-4 h-4 rounded">
+                        <span>🏢 É Condomínio (2 Portais: Administração + Moradores)</span>
+                    </label>
+                    <div>
+                        <label class="block font-bold mb-1 text-[11px]">📢 Aviso / Recado no Portal VIP (Opcional)</label>
+                        <input type="text" id="client-portal-notice" placeholder="Ex: Manutenção às segundas • Filtro 6h/dia" class="w-full px-3 py-1.5 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
+                    </div>
+                    <button type="button" id="btn-toggle-portal-cfg" class="w-full py-2 px-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-300 dark:border-[#334155] font-extrabold text-left flex items-center justify-between">
+                        <span>🎛️ Escolher funções visíveis no Portal VIP</span>
+                        <span id="portal-cfg-arrow">▾</span>
+                    </button>
+                    <div id="portal-cfg-panel" class="hidden space-y-3 pt-1">
+                        <div>
+                            <p id="portal-cfg-admin-title" class="text-[11px] font-black uppercase text-pool-700 dark:text-pool-300 mb-1.5">Portal do Cliente:</p>
+                            <div id="portal-cfg-admin-grid" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
+                        </div>
+                        <div id="portal-cfg-resident-wrap" class="hidden pt-2 border-t border-pool-200 dark:border-[#334155]">
+                            <p class="text-[11px] font-black uppercase text-emerald-700 dark:text-emerald-300 mb-1.5">Portal dos Moradores (Condomínio):</p>
+                            <div id="portal-cfg-resident-grid" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="flex gap-2 pt-1">
@@ -2696,16 +2734,28 @@
                     amount: parseFloat(c.price) || 0,
                     paid: paid
                 },
+                isCondo: Boolean(c.isCondo),
+                portalNotice: c.portalNotice || '',
+                portalConfig: Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG, c.portalConfig || {}),
+                residentConfig: Object.assign({}, DEFAULT_PORTAL_RESIDENT_CFG, c.residentConfig || {}),
                 receipts: Array.isArray(c.portalReceipts) ? c.portalReceipts : [],
                 visits: visits.map(function(v) {
                     return {
                         id: v.id,
                         date: v.date,
                         summary: v.summary || 'Atendimento técnico realizado.',
+                        status: v.status || 'Piscina Liberada para Uso Banho',
                         services: Array.isArray(v.services) ? v.services : [],
                         productsApplied: v.productsApplied || '',
                         photoBefore: v.photoBefore || '',
-                        photoAfter: v.photoAfter || ''
+                        photoAfter: v.photoAfter || '',
+                        signatureUrl: v.signatureUrl || '',
+                        ph: v.ph || 7.4,
+                        cl: v.cl || 2.0,
+                        alk: v.alk || 100,
+                        hard: v.hard || 220,
+                        cya: v.cya || 40,
+                        temp: v.temp || 27
                     };
                 })
             };
@@ -2891,11 +2941,7 @@
             if (cloudSession && cloudSession.email) pullAllFromFirestore(true);
         });
 
-        if (cloudSession && cloudSession.email && cloudSession.idToken) {
-            enterAppShell();
-        } else {
-            showLoginScreen();
-        }
+        // Sessão inicializada ao final do script após todas as variáveis estarem prontas.
 
         on('login-form', 'submit', function(e) {
             e.preventDefault();
@@ -3508,18 +3554,26 @@
         // ---------------------------------------------------------------------
         var activePortalClient = null;
         var activePortalUrl = '';
+        var activeResidentPortalUrl = '';
 
         function openPortalVipModal(clientId) {
             var c = clients.find(function(x) { return x.id === clientId; });
             if (!c) return;
             activePortalClient = c;
-            document.getElementById('vip-modal-client-name').textContent = c.name + ' — Portal VIP';
+            var isCondo = Boolean(c.isCondo);
+            document.getElementById('vip-modal-client-name').textContent = c.name + (isCondo ? ' — Portais do Condomínio' : ' — Portal VIP');
+            document.getElementById('vip-admin-label').textContent = isCondo ? '🏢 Portal Administração / Síndico:' : '🔗 Link Exclusivo do Cliente (Sem Senha):';
+            document.getElementById('vip-resident-box').classList.toggle('hidden', !isCondo);
             document.getElementById('vip-modal-url').textContent = 'Sincronizando...';
+            if (isCondo) document.getElementById('vip-resident-url').textContent = 'Sincronizando...';
             window.openModal('portal-vip-modal');
 
             syncClientPortal(c).then(function(res) {
-                activePortalUrl = res ? res.url : getPortalShareUrl(c.portalToken || '');
+                var baseUrl = res ? res.url : getPortalShareUrl(c.portalToken || '');
+                activePortalUrl = isCondo ? (baseUrl + '&perfil=admin') : baseUrl;
+                activeResidentPortalUrl = isCondo ? (baseUrl + '&perfil=morador') : '';
                 document.getElementById('vip-modal-url').textContent = activePortalUrl;
+                if (isCondo) document.getElementById('vip-resident-url').textContent = activeResidentPortalUrl;
             });
         }
 
@@ -3539,14 +3593,101 @@
             var first = (activePortalClient.name || 'Cliente').split(' ')[0];
             var phone = (activePortalClient.phone || '').replace(/\D/g, '');
             if (phone.length > 0 && phone.length <= 11) phone = '55' + phone;
-            var msg = 'Olá *' + first + '*! 🏊‍♂️✨\n\nSegue o link exclusivo do *Portal VIP da sua Piscina* (' + companyProfile.companyName + '):\n👉 ' + activePortalUrl + '\n\nPor lá você acompanha fotos Antes/Depois, parâmetros químicos, laudos, contrato e recibos em tempo real!';
+            var titleTxt = activePortalClient.isCondo ? '*Portal Administrativo do Condomínio*' : '*Portal VIP da sua Piscina*';
+            var msg = 'Olá *' + first + '*! 🏊‍♂️✨\n\nSegue o link exclusivo do ' + titleTxt + ' (' + companyProfile.companyName + '):\n👉 ' + activePortalUrl + '\n\nPor lá você acompanha laudos técnicos, parâmetros químicos, fotos Antes/Depois, contrato e recibos em tempo real!';
             var url = phone ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg) : 'https://wa.me/?text=' + encodeURIComponent(msg);
             window.open(url, '_blank', 'noopener');
+        });
+
+        on('btn-vip-res-copy', 'click', function() {
+            if (!activeResidentPortalUrl) return;
+            if (navigator.clipboard) navigator.clipboard.writeText(activeResidentPortalUrl);
+            showToast('Link do Portal dos Moradores copiado!');
+        });
+
+        on('btn-vip-res-preview', 'click', function() {
+            if (!activeResidentPortalUrl) return;
+            window.open(activeResidentPortalUrl, '_blank', 'noopener');
+        });
+
+        on('btn-vip-res-whatsapp', 'click', function() {
+            if (!activePortalClient || !activeResidentPortalUrl) return;
+            var msg = '🏊‍♂️✨ *Portal da Piscina — Moradores (' + activePortalClient.name + ')*\n\nAcompanhe em tempo real se a piscina está liberada para banho, a qualidade da água, dias de limpeza e regras de uso:\n👉 ' + activeResidentPortalUrl;
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
         });
 
         // ---------------------------------------------------------------------
         // 12. MODAL CADASTRO / EDIÇÃO DE CLIENTE
         // ---------------------------------------------------------------------
+        var PORTAL_FEATURE_DEFS = [
+            { key: 'status', label: '🟢 Semáforo Banho' },
+            { key: 'params', label: '🧪 Análise Química' },
+            { key: 'laudo', label: '📋 Laudo Completo' },
+            { key: 'visits', label: '📸 Fotos Antes/Depois' },
+            { key: 'schedule', label: '📅 Próxima Visita' },
+            { key: 'notices', label: '📢 Avisos do Técnico' },
+            { key: 'waterTips', label: '💡 Dicas & Clima' },
+            { key: 'poolRules', label: '📜 Regras da Piscina' },
+            { key: 'homeStock', label: '🧴 Estoque em Casa' },
+            { key: 'billing', label: '💳 Mensalidade & Pix' },
+            { key: 'receipts', label: '🧾 Recibos (Download)' },
+            { key: 'contract', label: '📄 Contrato Digital' },
+            { key: 'requestExtra', label: '📲 Falar / Visita Extra' }
+        ];
+        var DEFAULT_PORTAL_ADMIN_CFG = {
+            status: true, params: true, laudo: true, visits: true, schedule: true,
+            notices: true, waterTips: true, poolRules: false, homeStock: true,
+            billing: true, receipts: true, contract: true, requestExtra: true
+        };
+        var DEFAULT_PORTAL_RESIDENT_CFG = {
+            status: true, params: true, laudo: false, visits: true, schedule: true,
+            notices: true, waterTips: true, poolRules: true, homeStock: false,
+            billing: false, receipts: false, contract: false, requestExtra: false
+        };
+        var modalPortalAdminCfg = Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG);
+        var modalPortalResidentCfg = Object.assign({}, DEFAULT_PORTAL_RESIDENT_CFG);
+
+        function renderPortalConfigGrids() {
+            var isCondo = Boolean((document.getElementById('client-is-condo') || {}).checked);
+            document.getElementById('portal-cfg-admin-title').textContent = isCondo ? 'Portal Administração / Síndico:' : 'Portal do Cliente:';
+            document.getElementById('portal-cfg-resident-wrap').classList.toggle('hidden', !isCondo);
+
+            var admGrid = document.getElementById('portal-cfg-admin-grid');
+            if (admGrid) {
+                admGrid.innerHTML = PORTAL_FEATURE_DEFS.map(function(f) {
+                    var chk = modalPortalAdminCfg[f.key] ? 'checked' : '';
+                    return '<label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#334155] cursor-pointer">' +
+                        '<input type="checkbox" data-portal-cfg="admin" data-key="' + f.key + '" ' + chk + ' class="w-3.5 h-3.5 rounded">' +
+                        '<span class="truncate font-semibold">' + f.label + '</span>' +
+                    '</label>';
+                }).join('');
+            }
+            var resGrid = document.getElementById('portal-cfg-resident-grid');
+            if (resGrid && isCondo) {
+                resGrid.innerHTML = PORTAL_FEATURE_DEFS.map(function(f) {
+                    var chk = modalPortalResidentCfg[f.key] ? 'checked' : '';
+                    return '<label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white dark:bg-[#111827] border border-emerald-200 dark:border-emerald-800 cursor-pointer">' +
+                        '<input type="checkbox" data-portal-cfg="resident" data-key="' + f.key + '" ' + chk + ' class="w-3.5 h-3.5 rounded">' +
+                        '<span class="truncate font-semibold">' + f.label + '</span>' +
+                    '</label>';
+                }).join('');
+            }
+        }
+
+        on('btn-toggle-portal-cfg', 'click', function() {
+            var p = document.getElementById('portal-cfg-panel');
+            if (p) p.classList.toggle('hidden');
+        });
+        on('client-is-condo', 'change', renderPortalConfigGrids);
+        document.addEventListener('change', function(e) {
+            var cb = e.target.closest('[data-portal-cfg]');
+            if (!cb) return;
+            var scope = cb.getAttribute('data-portal-cfg');
+            var key = cb.getAttribute('data-key');
+            if (scope === 'admin') modalPortalAdminCfg[key] = cb.checked;
+            else modalPortalResidentCfg[key] = cb.checked;
+        });
+
         var modalPlanType = 'mensal';
         var modalProductMode = 'mattei';
         var modalClientStock = [];
@@ -3630,6 +3771,11 @@
             document.getElementById('client-surface').value = isEdit ? (client.surface || 'Azulejo / Pastilha') : 'Azulejo / Pastilha';
             document.getElementById('client-system').value = isEdit ? (client.system || 'Cloro Convencional') : 'Cloro Convencional';
             document.getElementById('client-notes').value = isEdit ? (client.notes || '') : '';
+            document.getElementById('client-is-condo').checked = isEdit ? Boolean(client.isCondo) : false;
+            document.getElementById('client-portal-notice').value = isEdit ? (client.portalNotice || '') : '';
+            modalPortalAdminCfg = Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG, isEdit && client.portalConfig ? client.portalConfig : {});
+            modalPortalResidentCfg = Object.assign({}, DEFAULT_PORTAL_RESIDENT_CFG, isEdit && client.residentConfig ? client.residentConfig : {});
+            renderPortalConfigGrids();
             modalClientStock = isEdit && Array.isArray(client.clientStock) ? JSON.parse(JSON.stringify(client.clientStock)) : [];
 
             var plan = isEdit && !isClientMensal(client) ? 'avulsa' : 'mensal';
@@ -3672,7 +3818,11 @@
                 system: document.getElementById('client-system').value,
                 productMode: modalProductMode,
                 clientStock: modalProductMode === 'cliente' ? modalClientStock : [],
-                notes: document.getElementById('client-notes').value.trim()
+                notes: document.getElementById('client-notes').value.trim(),
+                isCondo: Boolean(document.getElementById('client-is-condo').checked),
+                portalNotice: document.getElementById('client-portal-notice').value.trim(),
+                portalConfig: Object.assign({}, modalPortalAdminCfg),
+                residentConfig: Object.assign({}, modalPortalResidentCfg)
             };
             if (!id) {
                 payload.paid = false;
@@ -5370,6 +5520,12 @@
                     b.classList.remove('hidden');
                 }
             }
+        }
+
+        if (cloudSession && cloudSession.email && cloudSession.idToken) {
+            enterAppShell();
+        } else {
+            showLoginScreen();
         }
     })();
     </script>
