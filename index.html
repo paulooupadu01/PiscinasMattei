@@ -1147,7 +1147,7 @@
     <!-- ==================================================================== -->
 
     <!-- MODAL DETALHES DO CLIENTE -->
-    <div id="client-detail-modal" class="hidden fixed inset-0 z-50 bg-black/75 overflow-y-auto p-4 flex items-center justify-center">
+    <div id="client-detail-modal" class="hidden fixed inset-0 z-40 bg-black/75 overflow-y-auto p-4 flex items-center justify-center">
         <div class="bg-white dark:bg-[#111827] w-full max-w-md rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-4 my-auto shadow-2xl">
             <div class="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-[#1e293b] pb-3">
                 <div>
@@ -1298,6 +1298,14 @@
                 </div>
 
                 <div class="p-3 rounded-2xl bg-pool-50/70 dark:bg-pool-950/40 border border-pool-200 dark:border-[#1e293b] space-y-2.5">
+                    <label class="flex items-center gap-2 cursor-pointer font-extrabold text-emerald-700 dark:text-emerald-300">
+                        <input type="checkbox" id="client-has-portal-vip" class="w-4 h-4 rounded">
+                        <span>✨ Contratou Portal VIP (Serviço Adicional)</span>
+                    </label>
+                    <div id="client-portal-vip-price-wrap" class="hidden grid grid-cols-2 gap-2 items-center bg-white dark:bg-[#111827] p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800">
+                        <label for="client-portal-vip-price" class="font-bold text-[11px] text-slate-700 dark:text-slate-300">Valor Adicional Portal VIP (R$):</label>
+                        <input type="number" step="0.01" min="0" id="client-portal-vip-price" placeholder="Ex: 100.00" class="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-lg font-black text-right">
+                    </div>
                     <label class="flex items-center gap-2 cursor-pointer font-extrabold text-pool-800 dark:text-pool-300">
                         <input type="checkbox" id="client-is-condo" class="w-4 h-4 rounded">
                         <span>🏢 É Condomínio (2 Portais: Administração + Moradores)</span>
@@ -2075,10 +2083,14 @@
             if (el) el.addEventListener(evt, fn);
         }
 
+        var openModalStack = [];
+
         window.openModal = function(id) {
             var el = document.getElementById(id);
             if (!el) return;
             el.classList.remove('hidden');
+            openModalStack = openModalStack.filter(function(m) { return m !== id; });
+            openModalStack.push(id);
             try {
                 if (window.location.protocol.indexOf('http') === 0) {
                     history.pushState({ modalOpen: id }, '');
@@ -2089,9 +2101,23 @@
         window.closeModal = function(id) {
             var el = document.getElementById(id);
             if (el) el.classList.add('hidden');
+            openModalStack = openModalStack.filter(function(m) { return m !== id; });
+        };
+
+        window.closeTopModal = function() {
+            while (openModalStack.length > 0) {
+                var topId = openModalStack.pop();
+                var el = document.getElementById(topId);
+                if (el && !el.classList.contains('hidden')) {
+                    el.classList.add('hidden');
+                    return true;
+                }
+            }
+            return false;
         };
 
         window.closeAllModals = function() {
+            openModalStack = [];
             ['client-detail-modal', 'portal-vip-modal', 'client-modal', 'contract-modal', 'receipt-modal', 'pix-invoice-modal', 'backup-modal', 'timer-modal', 'pin-modal', 'tx-modal', 'close-month-modal', 'pwa-install-modal', 'pdv-item-modal', 'pdv-sand-modal', 'cancel-visit-modal', 'skip-finance-modal'].forEach(function(id) {
                 var m = document.getElementById(id);
                 if (m) m.classList.add('hidden');
@@ -2112,11 +2138,13 @@
         }, true);
 
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') window.closeAllModals();
+            if (e.key === 'Escape') {
+                if (!window.closeTopModal()) window.closeAllModals();
+            }
         });
 
         window.addEventListener('popstate', function() {
-            window.closeAllModals();
+            if (!window.closeTopModal()) window.closeAllModals();
         });
 
         // ---------------------------------------------------------------------
@@ -2183,7 +2211,6 @@
         }
         on('btn-install-pwa-login', 'click', triggerPwaInstall);
         on('btn-install-pwa-cfg', 'click', function() {
-            window.closeModal('backup-modal');
             triggerPwaInstall();
         });
 
@@ -2406,6 +2433,8 @@
         function isClientPaid(c) { return Boolean(c && (c.paid === true || c.payment === 'Pago')); }
         function isClientCompleted(c) { return Boolean(c && c.completed === true); }
         function isClientProductsMode(c) { return Boolean(c && c.productMode === 'cliente'); }
+        function getClientPortalVipFee(c) { return (c && c.hasPortalVip) ? (parseFloat(c.portalVipPrice) || 0) : 0; }
+        function getClientTotalBilling(c) { return c ? ((parseFloat(c.price) || 0) + getClientPortalVipFee(c)) : 0; }
 
         function getCurrentWeekDateForDay(dayName) {
             var idxMap = { 'Segunda': 1, 'Terça': 2, 'Quarta': 3, 'Quinta': 4, 'Sexta': 5, 'Sábado': 6, 'Domingo': 0 };
@@ -2731,7 +2760,10 @@
                 billing: {
                     monthLabel: capMonth,
                     dueDay: c.dueDay || '10',
-                    amount: parseFloat(c.price) || 0,
+                    baseAmount: parseFloat(c.price) || 0,
+                    portalVipAmount: getClientPortalVipFee(c),
+                    hasPortalVip: Boolean(c.hasPortalVip),
+                    amount: getClientTotalBilling(c),
                     paid: paid
                 },
                 isCondo: Boolean(c.isCondo),
@@ -2832,16 +2864,23 @@
             var existing = receipts.find(function(r) { return r.cycleKey === cycleKey; });
 
             if (!existing) {
+                var baseAmt = parseFloat(c.price) || 0;
+                var vipFee = getClientPortalVipFee(c);
+                var totalAmt = baseAmt + vipFee;
+                var refStr = (isClientMensal(c) ? 'Manutenção Mensal - ' : 'Limpeza Avulsa - ') + capMonth + (c.hasPortalVip && vipFee > 0 ? ' + Portal VIP (' + formatBRL(vipFee) + ')' : '');
                 receiptSeq += 1;
                 existing = {
                     id: 'rec_' + Date.now(),
                     cycleKey: cycleKey,
                     num: '#REC-' + now.getFullYear() + '-' + String(receiptSeq).padStart(4, '0'),
                     date: now.toLocaleDateString('pt-BR'),
-                    amount: parseFloat(c.price) || 0,
-                    amountWords: numberToBRLWords(c.price),
+                    baseAmount: baseAmt,
+                    portalVipAmount: vipFee,
+                    hasPortalVip: Boolean(c.hasPortalVip),
+                    amount: totalAmt,
+                    amountWords: numberToBRLWords(totalAmt),
                     method: 'Pix',
-                    reference: (isClientMensal(c) ? 'Manutenção Mensal - ' : 'Limpeza Avulsa - ') + capMonth,
+                    reference: refStr,
                     status: 'PAGO'
                 };
                 receipts.unshift(existing);
@@ -3093,7 +3132,7 @@
 
             var received = 0, receivedCount = 0, pending = 0, pendingCount = 0;
             clients.filter(isClientActiveInCurrentFinanceCycle).forEach(function(c) {
-                var p = parseFloat(c.price) || 0;
+                var p = getClientTotalBilling(c);
                 if (isClientPaid(c)) { received += p; receivedCount += 1; }
                 else { pending += p; pendingCount += 1; }
             });
@@ -3419,6 +3458,7 @@
                             '<div class="flex items-center gap-1.5 flex-wrap">' +
                                 '<h3 class="font-black text-sm text-slate-900 dark:text-white truncate">' + escapeHTML(client.name) + '</h3>' +
                                 '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold ' + (isMensal ? 'bg-pool-50 dark:bg-pool-950 text-pool-700 dark:text-pool-300' : 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300') + '">' + visitLabel + '</span>' +
+                                (client.hasPortalVip ? '<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold">✨ VIP' + (!helperMode && getClientPortalVipFee(client) > 0 ? ' +' + formatBRL(getClientPortalVipFee(client)) : '') + '</span>' : '<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#1e293b] text-slate-500 text-[10px] font-bold">Sem VIP</span>') +
                             '</div>' +
                             '<p class="text-xs text-slate-500 dark:text-slate-400 truncate">📍 ' + escapeHTML(client.address || 'Endereço não informado') + '</p>' +
                             '<p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate">🏊 ' + escapeHTML(poolParts || 'Piscina cadastrada') + '</p>' +
@@ -3453,7 +3493,7 @@
                         '<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-[#1e293b] font-bold">' + escapeHTML(client.system || 'Cloro') + '</span>' +
                     '</div>' +
                     (client.startDate && isMensal ? '<p class="text-[11px] text-slate-500">Início do plano: <strong>' + formatDateBR(client.startDate) + '</strong></p>' : '') +
-                    (!helperMode ? '<p class="text-xs font-extrabold text-emerald-600 pt-1">' + formatBRL(client.price) + (isMensal ? '/mês • Venc. dia ' + (client.dueDay || '10') : ' • Serviço Avulso') + '</p>' : '') +
+                    (!helperMode ? '<p class="text-xs font-extrabold text-emerald-600 pt-1">' + formatBRL(getClientTotalBilling(client)) + (isMensal ? '/mês • Venc. dia ' + (client.dueDay || '10') : ' • Serviço Avulso') + (client.hasPortalVip ? ' (inclui Portal VIP +' + formatBRL(getClientPortalVipFee(client)) + ')' : ' • Sem Portal VIP') + '</p>' : '') +
                     (client.notes ? '<p class="text-[11px] text-amber-600 dark:text-amber-400">📝 ' + escapeHTML(client.notes) + '</p>' : '') +
                 '</div>' +
                 (!helperMode && isMensal
@@ -3678,7 +3718,21 @@
             var p = document.getElementById('portal-cfg-panel');
             if (p) p.classList.toggle('hidden');
         });
-        on('client-is-condo', 'change', renderPortalConfigGrids);
+        on('client-has-portal-vip', 'change', function(e) {
+            var checked = Boolean(e.target.checked);
+            document.getElementById('client-portal-vip-price-wrap').classList.toggle('hidden', !checked);
+            var priceInp = document.getElementById('client-portal-vip-price');
+            if (checked && (!priceInp.value || parseFloat(priceInp.value) === 0)) {
+                priceInp.value = document.getElementById('client-is-condo').checked ? 100 : 30;
+            }
+        });
+        on('client-is-condo', 'change', function() {
+            renderPortalConfigGrids();
+            var priceInp = document.getElementById('client-portal-vip-price');
+            if (document.getElementById('client-has-portal-vip').checked && (parseFloat(priceInp.value) === 30 || parseFloat(priceInp.value) === 100 || !priceInp.value)) {
+                priceInp.value = document.getElementById('client-is-condo').checked ? 100 : 30;
+            }
+        });
         document.addEventListener('change', function(e) {
             var cb = e.target.closest('[data-portal-cfg]');
             if (!cb) return;
@@ -3771,6 +3825,10 @@
             document.getElementById('client-surface').value = isEdit ? (client.surface || 'Azulejo / Pastilha') : 'Azulejo / Pastilha';
             document.getElementById('client-system').value = isEdit ? (client.system || 'Cloro Convencional') : 'Cloro Convencional';
             document.getElementById('client-notes').value = isEdit ? (client.notes || '') : '';
+            var hasVip = isEdit ? Boolean(client.hasPortalVip) : false;
+            document.getElementById('client-has-portal-vip').checked = hasVip;
+            document.getElementById('client-portal-vip-price').value = isEdit && client.portalVipPrice !== undefined ? client.portalVipPrice : (isEdit && client.isCondo ? 100 : 30);
+            document.getElementById('client-portal-vip-price-wrap').classList.toggle('hidden', !hasVip);
             document.getElementById('client-is-condo').checked = isEdit ? Boolean(client.isCondo) : false;
             document.getElementById('client-portal-notice').value = isEdit ? (client.portalNotice || '') : '';
             modalPortalAdminCfg = Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG, isEdit && client.portalConfig ? client.portalConfig : {});
@@ -3819,6 +3877,8 @@
                 productMode: modalProductMode,
                 clientStock: modalProductMode === 'cliente' ? modalClientStock : [],
                 notes: document.getElementById('client-notes').value.trim(),
+                hasPortalVip: Boolean(document.getElementById('client-has-portal-vip').checked),
+                portalVipPrice: Boolean(document.getElementById('client-has-portal-vip').checked) ? (parseFloat(document.getElementById('client-portal-vip-price').value) || 0) : 0,
                 isCondo: Boolean(document.getElementById('client-is-condo').checked),
                 portalNotice: document.getElementById('client-portal-notice').value.trim(),
                 portalConfig: Object.assign({}, modalPortalAdminCfg),
@@ -3837,7 +3897,12 @@
                 if (existingClient && modalPlanType === 'mensal' && existingClient.startDate !== schedDate) {
                     payload.annualMonths = buildInitialAnnualMonths('mensal', schedDate, isClientPaid(existingClient));
                 }
-                updateClientRecord(id, payload);
+                updateClientRecord(id, payload).then(function(updated) {
+                    var det = document.getElementById('client-detail-modal');
+                    if (updated && det && !det.classList.contains('hidden')) {
+                        renderClientDetailContent(updated);
+                    }
+                });
                 showToast('Cliente atualizado!');
             }
             window.closeModal('client-modal');
@@ -3961,6 +4026,12 @@
                     '<p class="text-2xl font-black text-slate-900 dark:text-white mt-1">' + formatBRL(amt) + '</p>' +
                     '<p class="text-[11px] italic text-slate-500">(' + numberToBRLWords(amt) + ')</p>' +
                 '</div>' +
+                (c.hasPortalVip && getClientPortalVipFee(c) > 0
+                    ? '<div class="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#334155] space-y-1 text-[11px]">' +
+                        '<div class="flex justify-between"><span>Manutenção da Piscina:</span><strong>' + formatBRL(parseFloat(c.price) || 0) + '</strong></div>' +
+                        '<div class="flex justify-between text-emerald-700 dark:text-emerald-300"><span>Serviço Adicional — Portal VIP:</span><strong>' + formatBRL(getClientPortalVipFee(c)) + '</strong></div>' +
+                      '</div>'
+                    : '') +
                 '<p>Recebemos de <strong>' + escapeHTML(c.name) + '</strong> a importância acima referente a <strong>' + escapeHTML(ref) + '</strong>, pago via <strong>' + escapeHTML(method) + '</strong>.</p>' +
                 '<p class="text-[10px] text-slate-500 pt-1">' + escapeHTML(companyProfile.city) + ', ' + new Date().toLocaleDateString('pt-BR') + '.</p>';
         }
@@ -3983,9 +4054,10 @@
                 receiptSeq += 1;
                 persistLocalState();
                 activeReceiptNum = '#REC-' + new Date().getFullYear() + '-' + String(receiptSeq).padStart(4, '0');
-                document.getElementById('rec-input-amount').value = c.price || 0;
+                var vipFeeRec = getClientPortalVipFee(c);
+                document.getElementById('rec-input-amount').value = getClientTotalBilling(c);
                 document.getElementById('rec-input-method').value = 'Pix';
-                document.getElementById('rec-input-ref').value = 'Manutenção de Piscina - ' + cap;
+                document.getElementById('rec-input-ref').value = 'Manutenção de Piscina - ' + cap + (c.hasPortalVip && vipFeeRec > 0 ? ' + Portal VIP (' + formatBRL(vipFeeRec) + ')' : '');
             }
             renderReceiptPreview();
             window.openModal('receipt-modal');
@@ -4033,7 +4105,7 @@
             var c = clients.find(function(x) { return x.id === clientId; });
             if (!c) return;
             activePixClient = c;
-            var amt = parseFloat(c.price) || 0;
+            var amt = getClientTotalBilling(c);
             var paid = isClientPaid(c);
             var monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'short' }).toUpperCase().replace('.', '');
             activePixBrCode = generatePixPayload({
@@ -4074,7 +4146,7 @@
                 company: companyProfile,
                 client: activePixClient,
                 monthLabel: monthLabel,
-                totalDue: parseFloat(activePixClient.price) || 0,
+                totalDue: getClientTotalBilling(activePixClient),
                 isPaid: isClientPaid(activePixClient),
                 brCode: activePixBrCode
             }).then(function(blob) {
@@ -4091,7 +4163,7 @@
             if (!activePixClient) return;
             var c = activePixClient;
             var monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'short' }).toUpperCase().replace('.', '');
-            var amt = parseFloat(c.price) || 0;
+            var amt = getClientTotalBilling(c);
             var msg = 'Olá *' + c.name.split(' ')[0] + '*! 👋\n\nSegue a fatura *' + companyProfile.companyName + '* (' + monthLabel + '):\n💰 *Valor:* ' + formatBRL(amt) + '\n📅 *Vencimento:* Dia ' + (c.dueDay || '10') + '\n\n📋 *Pix Copia e Cola:*\n' + activePixBrCode;
             if (navigator.clipboard) navigator.clipboard.writeText(activePixBrCode);
 
@@ -4129,19 +4201,14 @@
             var c = clients.find(function(x) { return x.id === id; });
 
             if (action === 'edit-client' && c) {
-                window.closeModal('client-detail-modal');
                 openClientModal(c);
             } else if (action === 'open-portal-vip' && c) {
-                window.closeModal('client-detail-modal');
                 openPortalVipModal(c.id);
             } else if (action === 'open-pix-invoice' && c) {
-                window.closeModal('client-detail-modal');
                 openPixInvoiceModal(c.id);
             } else if (action === 'open-receipt' && c) {
-                window.closeModal('client-detail-modal');
                 openReceiptModal(c.id);
             } else if (action === 'open-contract' && c) {
-                window.closeModal('client-detail-modal');
                 openClientContractModal(c.id);
             } else if (action === 'open-whatsapp' && c) {
                 var phone = (c.phone || '').replace(/\D/g, '');
@@ -4647,7 +4714,7 @@
             var isCurrent = selectedFinCycleId === 'current';
             var entries = isCurrent
                 ? clients.filter(isClientActiveInCurrentFinanceCycle).map(function(c) {
-                    return { id: c.id, name: c.name, price: parseFloat(c.price) || 0, dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' };
+                    return { id: c.id, name: c.name, price: getClientTotalBilling(c), hasPortalVip: Boolean(c.hasPortalVip), vipFee: getClientPortalVipFee(c), dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' };
                 })
                 : ((finHistory.find(function(h) { return h.id === selectedFinCycleId; }) || {}).entries || []);
 
@@ -4787,7 +4854,7 @@
             var lbl = (document.getElementById('close-month-label-input') || {}).value.trim() || 'Ciclo Fechado';
             var activeForClose = clients.filter(isClientActiveInCurrentFinanceCycle);
             var entries = activeForClose.map(function(c) {
-                return { id: c.id, name: c.name, price: parseFloat(c.price) || 0, dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' };
+                return { id: c.id, name: c.name, price: getClientTotalBilling(c), dueDay: c.dueDay || '10', paid: isClientPaid(c), planType: c.planType || 'mensal' };
             });
             finHistory.unshift({ id: 'cyc_' + Date.now(), monthLabel: lbl, entries: entries });
             persistLocalState();
@@ -5531,4 +5598,3 @@
     </script>
 </body>
 </html>
-```
