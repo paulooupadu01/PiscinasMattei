@@ -11,6 +11,7 @@
     <link rel="apple-touch-icon" id="vip-apple-icon">
     <title>Portal VIP da Piscina • Piscinas Mattei</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -36,8 +37,10 @@
         html, body { -webkit-tap-highlight-color: transparent; }
         @media print {
             body * { visibility: hidden !important; }
-            #printable-client-contract, #printable-client-contract * { visibility: visible !important; }
-            #printable-client-contract {
+            #printable-client-contract, #printable-client-contract *,
+            #printable-client-receipt, #printable-client-receipt *,
+            #printable-client-laudo, #printable-client-laudo * { visibility: visible !important; }
+            #printable-client-contract, #printable-client-receipt, #printable-client-laudo {
                 position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important;
                 background: #ffffff !important; color: #0f172a !important; padding: 16px !important;
             }
@@ -58,7 +61,10 @@
     <header class="bg-gradient-to-r from-[#0369a1] to-[#0284c7] text-white px-4 py-3.5 shadow-md">
         <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
             <div>
-                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-white/15">Portal VIP • Tempo Real</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="hdr-portal-badge" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-white/15">Portal VIP • Tempo Real</span>
+                    <span id="hdr-role-badge" class="hidden text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-400 text-slate-950"></span>
+                </div>
                 <h1 id="hdr-company-name" class="text-base font-black mt-0.5">Piscinas Mattei</h1>
             </div>
             <div class="flex items-center gap-1.5">
@@ -82,7 +88,7 @@
                 <span id="live-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-black shrink-0">● AO VIVO</span>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 pt-1">
+            <div id="quick-actions-grid" class="grid grid-cols-3 gap-2 pt-1">
                 <button type="button" id="btn-top-view-contract" class="py-2.5 px-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] text-xs font-extrabold">📄 Contrato</button>
                 <button type="button" id="btn-request-extra" class="py-2.5 px-2 rounded-xl bg-pool-50 dark:bg-pool-950/60 text-pool-700 dark:text-pool-300 text-xs font-extrabold">✨ Visita Extra</button>
                 <a id="btn-whatsapp-tech" href="#" target="_blank" rel="noopener" class="py-2.5 px-2 rounded-xl bg-[#25D366] text-white text-xs font-extrabold text-center">📲 Técnico</a>
@@ -103,10 +109,36 @@
             <p id="bathing-updated" class="text-[10px] text-white/75 pt-1"></p>
         </section>
 
+        <!-- MURAL DE AVISOS DO TÉCNICO -->
+        <section id="notices-section" class="hidden bg-sky-50 dark:bg-sky-950/40 rounded-3xl border border-sky-200 dark:border-sky-800 p-4 space-y-1.5">
+            <h3 class="text-sm font-black text-sky-900 dark:text-sky-200">📢 Avisos &amp; Recomendações Técnicas</h3>
+            <p id="portal-notice-text" class="text-xs text-sky-800 dark:text-sky-300 leading-relaxed"></p>
+        </section>
+
+        <!-- AGENDA / PRÓXIMA VISITA -->
+        <section id="schedule-section" class="hidden bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs flex items-center justify-between gap-3">
+            <div>
+                <h3 class="text-sm font-black">📅 Agenda de Manutenção</h3>
+                <p id="schedule-day-text" class="text-xs text-slate-500 mt-0.5">Toda Segunda-feira</p>
+            </div>
+            <span id="schedule-next-badge" class="px-3 py-1.5 rounded-xl bg-pool-50 dark:bg-pool-950/60 text-pool-700 dark:text-pool-300 text-xs font-extrabold shrink-0"></span>
+        </section>
+
         <!-- PARÂMETROS QUÍMICOS ATUAIS -->
-        <section class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
+        <section id="params-section" class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
             <h3 class="text-sm font-black">🧪 Última Análise Química</h3>
             <div id="params-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </section>
+
+        <!-- LAUDO TÉCNICO OFICIAL COMPLETO -->
+        <section id="laudo-section" class="hidden bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-black">📋 Laudo Técnico Oficial</h3>
+                    <p id="laudo-summary-sub" class="text-xs text-slate-500 mt-0.5">Relatório completo com parâmetros e assinatura</p>
+                </div>
+                <button type="button" id="btn-open-laudo-modal" class="px-3 py-2 rounded-xl bg-pool-600 text-white text-xs font-extrabold shrink-0">👁️ Ver Laudo</button>
+            </div>
         </section>
 
         <!-- ESTOQUE NA CASA DO CLIENTE (SE APLICÁVEL) -->
@@ -119,8 +151,8 @@
         </section>
 
         <!-- MENSALIDADE, PIX, CONTRATO & RECIBOS -->
-        <section class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
+        <section id="billing-docs-section" class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
+            <div id="billing-header-row" class="flex items-center justify-between">
                 <div>
                     <h3 class="text-sm font-black">💳 Mensalidade &amp; Documentos</h3>
                     <p id="billing-sub" class="text-xs text-slate-500 mt-0.5"></p>
@@ -139,18 +171,64 @@
                 <span id="contract-signed-badge" class="px-2 py-0.5 rounded bg-pool-600 text-white text-[10px]">Abrir →</span>
             </button>
 
-            <div class="space-y-1.5 pt-1">
-                <p class="text-[11px] font-extrabold uppercase text-slate-400">🧾 Recibos Emitidos</p>
+            <div id="receipts-container" class="space-y-1.5 pt-1">
+                <p class="text-[11px] font-extrabold uppercase text-slate-400">🧾 Recibos Emitidos (Visualizar / Baixar)</p>
                 <div id="receipts-list" class="space-y-2"></div>
             </div>
         </section>
 
+        <!-- REGRAS DE USO (CONDOMÍNIO / MORADORES) -->
+        <section id="pool-rules-section" class="hidden bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-2.5">
+            <h3 class="text-sm font-black">📜 Boas Práticas &amp; Regras da Piscina</h3>
+            <ul class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                <li>🚿 <strong>Ducha obrigatória</strong> antes de entrar na água (remove protetor e suor).</li>
+                <li>🚫 <strong>Proibido vidro</strong> ou objetos cortantes na área da piscina.</li>
+                <li>👶 <strong>Crianças</strong> devem estar sempre acompanhadas por um responsável.</li>
+                <li>🧴 Evite excesso de bronzeadores/óleos para não turvar a água e sobrecarregar o filtro.</li>
+            </ul>
+        </section>
+
+        <!-- DICAS DE USO & SEGURANÇA -->
+        <section id="water-tips-section" class="hidden bg-teal-50/70 dark:bg-teal-950/30 rounded-3xl border border-teal-200 dark:border-teal-800 p-4 space-y-2">
+            <h3 class="text-sm font-black text-teal-900 dark:text-teal-200">💡 Dicas para Água Sempre Cristalina</h3>
+            <p class="text-xs text-teal-800 dark:text-teal-300 leading-relaxed">
+                Mantenha a motobomba filtrando pelo menos <strong>6 horas por dia</strong> (preferencialmente no período diurno) e aguarde <strong>4 horas</strong> após aplicações químicas ou chuvas fortes antes do banho.
+            </p>
+        </section>
+
         <!-- HISTÓRICO DE VISITAS & FOTOS ANTES / DEPOIS -->
-        <section class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
+        <section id="visits-section" class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
             <h3 class="text-sm font-black">📸 Histórico de Limpezas (Antes &amp; Depois)</h3>
             <div id="visits-timeline" class="space-y-3"></div>
         </section>
     </main>
+
+    <!-- MODAL VISUALIZAR / BAIXAR RECIBO -->
+    <div id="receipt-view-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs overflow-y-auto p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-md rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3.5 my-auto shadow-2xl">
+            <div class="no-print flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-3">
+                <h3 class="text-base font-black">🧾 Recibo Oficial</h3>
+                <button type="button" id="btn-close-receipt-modal" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <div id="printable-client-receipt" class="bg-slate-50 dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-[#334155] text-xs space-y-2.5"></div>
+            <div class="no-print grid grid-cols-2 gap-2">
+                <button type="button" id="btn-download-receipt-png" class="py-2.5 bg-emerald-600 text-white font-extrabold text-xs rounded-xl">🖼️ Baixar PNG</button>
+                <button type="button" onclick="window.print()" class="py-2.5 bg-slate-900 text-white font-extrabold text-xs rounded-xl">🖨️ Imprimir / PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LAUDO TÉCNICO COMPLETO -->
+    <div id="laudo-view-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs overflow-y-auto p-4 flex items-center justify-center">
+        <div class="bg-white dark:bg-[#111827] w-full max-w-lg rounded-3xl border border-slate-200 dark:border-[#1e293b] p-5 space-y-3.5 my-auto shadow-2xl">
+            <div class="no-print flex items-center justify-between border-b border-slate-200 dark:border-[#1e293b] pb-3">
+                <h3 class="text-base font-black">📋 Laudo Técnico Completo</h3>
+                <button type="button" id="btn-close-laudo-modal" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1e293b] font-bold">✕</button>
+            </div>
+            <div id="printable-client-laudo" class="bg-slate-50 dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-[#334155] text-xs space-y-2.5 max-h-80 overflow-y-auto"></div>
+            <button type="button" onclick="window.print()" class="no-print w-full py-2.5 bg-slate-900 text-white font-extrabold text-xs rounded-xl">🖨️ Imprimir / Salvar PDF</button>
+        </div>
+    </div>
 
     <!-- MODAL CONTRATO DO CLIENTE + ASSINATURA DIGITAL -->
     <div id="client-contract-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs overflow-y-auto p-4 flex items-center justify-center">
@@ -238,23 +316,45 @@
             setTimeout(() => t.classList.add('hidden'), 3000);
         }
 
+        const DEFAULT_ADMIN_CFG = {
+            status: true, params: true, laudo: true, visits: true, schedule: true,
+            notices: true, waterTips: true, poolRules: false, homeStock: true,
+            billing: true, receipts: true, contract: true, requestExtra: true
+        };
+        const DEFAULT_RESIDENT_CFG = {
+            status: true, params: true, laudo: false, visits: true, schedule: true,
+            notices: true, waterTips: true, poolRules: true, homeStock: false,
+            billing: false, receipts: false, contract: false, requestExtra: false
+        };
+
         const DEMO_DATA = {
             company: { companyName: 'Piscinas Mattei', phone: '(47) 99655-2666', whatsapp: '5547996552666', document: '58.318.451/0001-72', city: 'Joinville', pixKey: 'pix@piscinasmattei.com.br' },
-            client: { name: 'Jacson Angelo Budal', address: 'Rua Santa Maria, 801 - Araquari', volume: 25000, surface: 'Azulejo / Pastilha', system: 'Cloro Convencional', visitDay: 'Segunda', dueDay: '10', price: 250, productMode: 'mattei', contractDate: '05/01/2026', contractSigned: false },
+            client: { name: 'Residencial Jardim das Águas', address: 'Rua Santa Maria, 801 - Araquari', volume: 45000, surface: 'Azulejo / Pastilha', system: 'Cloro Convencional', visitDay: 'Segunda', dueDay: '10', price: 450, productMode: 'mattei', contractDate: '05/01/2026', contractSigned: false },
+            isCondo: true,
+            portalNotice: 'Manutenção semanal às segundas-feiras pela manhã. Filtro programado para 6h diárias.',
+            portalConfig: DEFAULT_ADMIN_CFG,
+            residentConfig: DEFAULT_RESIDENT_CFG,
             bathingStatus: { code: 'liberada', title: '🟢 Piscina Liberada para Uso Banho', description: 'Água cristalina, sanitizada e parâmetros equilibrados.', updatedAt: 'Hoje às 09:30', pumpHours: '6 horas/dia (Verão)' },
             latestParams: { ph: 7.4, cloro: 2.0, alcalinidade: 100, cianurico: 40, temperatura: 27 },
             homeStock: [],
-            billing: { monthLabel: 'Dezembro 2026', dueDay: '10', amount: 250, paid: true },
-            receipts: [{ id: 'r1', num: '#REC-2026-0105', date: '01/12/2026', amount: 250, amountWords: 'duzentos e cinquenta reais', method: 'Pix', reference: 'Manutenção Mensal - Dezembro 2026', status: 'PAGO' }],
-            visits: [{ id: 'v1', date: '01/12/2026 09:30', summary: 'Limpeza semanal completa e balanceamento químico.', services: ['Peneiração', 'Aspiração de fundo', 'Escovação bordas', 'Dosagem química'], productsApplied: 'Cloro Granulado 75g, Algicida 150ml', photoBefore: '', photoAfter: '' }]
+            billing: { monthLabel: 'Dezembro 2026', dueDay: '10', amount: 450, paid: true },
+            receipts: [{ id: 'r1', num: '#REC-2026-0105', date: '01/12/2026', amount: 450, amountWords: 'quatrocentos e cinquenta reais', method: 'Pix', reference: 'Manutenção Mensal - Dezembro 2026', status: 'PAGO' }],
+            visits: [{ id: 'v1', date: '01/12/2026 09:30', summary: 'Limpeza semanal completa e balanceamento químico.', status: 'Piscina Liberada para Uso Banho', services: ['Peneiração', 'Aspiração de fundo', 'Escovação bordas', 'Dosagem química'], productsApplied: 'Cloro Granulado 120g, Algicida 200ml', ph: 7.4, cl: 2.0, alk: 100, hard: 220, cya: 40, temp: 27, photoBefore: '', photoAfter: '' }]
         };
 
         const params = new URLSearchParams(window.location.search);
         const token = params.get('token') || '';
+        const perfilParam = (params.get('perfil') || '').toLowerCase();
         const isDemo = params.get('demo') === '1' || !token;
         let currentPortalData = null;
         let currentPixCode = '';
+        let activeReceiptForModal = null;
 
+        function cleanEmvAscii(str) {
+            let s = String(str || '');
+            if (typeof s.normalize === 'function') s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return s.replace(/[^a-zA-Z0-9 .\-]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
         function crc16CCITT(str) {
             let crc = 0xffff;
             for (let i = 0; i < str.length; i++) {
@@ -265,38 +365,53 @@
         }
         function emv(id, v) { return `${id}${String(v.length).padStart(2, '0')}${v}`; }
         function buildPixCode(key, name, city, amount) {
+            const cleanName = (cleanEmvAscii(name || 'PISCINAS MATTEI') || 'PISCINAS MATTEI').toUpperCase().slice(0, 25);
+            const cleanCity = (cleanEmvAscii(city || 'JOINVILLE') || 'JOINVILLE').toUpperCase().slice(0, 15);
             const mai = emv('26', emv('00', 'br.gov.bcb.pix') + emv('01', key || 'pix@piscinasmattei.com.br'));
-            const raw = emv('00', '01') + mai + emv('52', '0000') + emv('53', '986') + (amount > 0 ? emv('54', Number(amount).toFixed(2)) : '') + emv('58', 'BR') + emv('59', (name || 'PISCINAS MATTEI').slice(0, 25)) + emv('60', (city || 'JOINVILLE').slice(0, 15)) + emv('62', emv('05', 'PMVIP')) + '6304';
+            const raw = emv('00', '01') + mai + emv('52', '0000') + emv('53', '986') + (amount > 0 ? emv('54', Number(amount).toFixed(2)) : '') + emv('58', 'BR') + emv('59', cleanName) + emv('60', cleanCity) + emv('62', emv('05', 'PMVIP')) + '6304';
             return raw + crc16CCITT(raw);
         }
 
         function buildPixQrSvg(payload, size = 164) {
-            const modules = 25;
-            const cell = size / modules;
-            let hash = 2166136261;
-            for (let i = 0; i < payload.length; i++) {
-                hash ^= payload.charCodeAt(i);
-                hash = Math.imul(hash, 16777619);
+            if (typeof window.qrcode !== 'function') {
+                return `<div style="width:${size}px;height:${size}px" class="flex items-center justify-center text-[11px] font-bold text-slate-500 text-center p-2">Use o botão Copiar Pix abaixo</div>`;
             }
-            const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= modules - 7) || (r >= modules - 7 && c < 7);
-            const isFinderDark = (r, c) => {
-                const lr = r < 7 ? r : r - (modules - 7);
-                const lc = c < 7 ? c : c - (modules - 7);
-                return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
-            };
+            const qr = window.qrcode(0, 'M');
+            qr.addData(payload, 'Byte');
+            qr.make();
+            const count = qr.getModuleCount();
+            const margin = 2;
+            const total = count + margin * 2;
+            const cell = size / total;
             let rects = `<rect width="${size}" height="${size}" fill="#ffffff"/>`;
-            for (let r = 0; r < modules; r++) {
-                for (let c = 0; c < modules; c++) {
-                    let dark = false;
-                    if (isFinder(r, c)) dark = isFinderDark(r, c);
-                    else if (!((r < 8 && c < 8) || (r < 8 && c >= modules - 8) || (r >= modules - 8 && c < 8))) {
-                        const ch = payload.charCodeAt((r * modules + c) % payload.length);
-                        dark = (((hash >>> ((r + c) % 24)) ^ ch ^ (r * 7 + c * 13)) & 1) === 1;
+            for (let r = 0; r < count; r++) {
+                for (let c = 0; c < count; c++) {
+                    if (qr.isDark(r, c)) {
+                        rects += `<rect x="${((c + margin) * cell).toFixed(2)}" y="${((r + margin) * cell).toFixed(2)}" width="${(cell + 0.25).toFixed(2)}" height="${(cell + 0.25).toFixed(2)}" fill="#0f172a"/>`;
                     }
-                    if (dark) rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
                 }
             }
-            return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="block mx-auto">${rects}</svg>`;
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="block mx-auto">${rects}</svg>`;
+        }
+
+        function getActiveFeatureConfig(data) {
+            const isResidentView = Boolean(data.isCondo && perfilParam === 'morador');
+            const base = isResidentView
+                ? Object.assign({}, DEFAULT_RESIDENT_CFG, data.residentConfig || {})
+                : Object.assign({}, DEFAULT_ADMIN_CFG, data.portalConfig || {});
+            return { cfg: base, isResidentView };
+        }
+
+        function getNextVisitLabel(visitDay) {
+            const daysMap = { 'Domingo': 0, 'Segunda': 1, 'Terça': 2, 'Quarta': 3, 'Quinta': 4, 'Sexta': 5, 'Sábado': 6 };
+            const target = daysMap[visitDay] !== undefined ? daysMap[visitDay] : 1;
+            const now = new Date();
+            let diff = target - now.getDay();
+            if (diff < 0) diff += 7;
+            if (diff === 0) return 'Hoje';
+            if (diff === 1) return 'Amanhã';
+            const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+            return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
         }
 
         function renderPortal(data) {
@@ -309,6 +424,17 @@
             const bath = data.bathingStatus || DEMO_DATA.bathingStatus;
             const lp = data.latestParams || DEMO_DATA.latestParams;
             const bill = data.billing || DEMO_DATA.billing;
+            const { cfg, isResidentView } = getActiveFeatureConfig(data);
+
+            const roleBadge = document.getElementById('hdr-role-badge');
+            if (roleBadge) {
+                if (data.isCondo) {
+                    roleBadge.textContent = isResidentView ? '🏘️ Moradores' : '🏢 Administração / Síndico';
+                    roleBadge.classList.remove('hidden');
+                } else {
+                    roleBadge.classList.add('hidden');
+                }
+            }
 
             setText('hdr-company-name', comp.companyName || 'Piscinas Mattei');
             setText('cli-name', cli.name || 'Cliente');
@@ -317,24 +443,54 @@
             setText('live-badge', isDemo ? '● DEMONSTRAÇÃO' : '● TEMPO REAL');
 
             const wa = comp.whatsapp || '5547996552666';
-            document.getElementById('btn-whatsapp-tech')?.setAttribute('href', `https://wa.me/${wa}?text=${encodeURIComponent(`Olá! Sou ${cli.name}, estou falando pelo Portal VIP da minha piscina.`)}`);
+            document.getElementById('btn-whatsapp-tech')?.setAttribute('href', `https://wa.me/${wa}?text=${encodeURIComponent(`Olá! Sou ${cli.name}, estou falando pelo Portal VIP da piscina.`)}`);
 
+            // Quick Actions visibility
+            document.getElementById('btn-top-view-contract')?.classList.toggle('hidden', !cfg.contract);
+            document.getElementById('btn-request-extra')?.classList.toggle('hidden', !cfg.requestExtra);
+            document.getElementById('btn-whatsapp-tech')?.classList.toggle('hidden', !cfg.requestExtra);
+            const qaGrid = document.getElementById('quick-actions-grid');
+            if (qaGrid) qaGrid.classList.toggle('hidden', !cfg.contract && !cfg.requestExtra);
+
+            // Semáforo
             const statusCard = document.getElementById('bathing-status-card');
             if (statusCard) {
-                statusCard.className = bath.code === 'tratamento'
-                    ? 'rounded-3xl p-4 text-white shadow-md bg-gradient-to-r from-rose-600 to-amber-600 space-y-1.5'
-                    : bath.code === 'aguardar'
-                    ? 'rounded-3xl p-4 text-white shadow-md bg-gradient-to-r from-amber-500 to-orange-600 space-y-1.5'
-                    : 'rounded-3xl p-4 text-white shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 space-y-1.5';
+                statusCard.classList.toggle('hidden', !cfg.status);
+                if (cfg.status) {
+                    statusCard.className = bath.code === 'tratamento'
+                        ? 'rounded-3xl p-4 text-white shadow-md bg-gradient-to-r from-rose-600 to-amber-600 space-y-1.5'
+                        : bath.code === 'aguardar'
+                        ? 'rounded-3xl p-4 text-white shadow-md bg-gradient-to-r from-amber-500 to-orange-600 space-y-1.5'
+                        : 'rounded-3xl p-4 text-white shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 space-y-1.5';
+                }
             }
             setText('bathing-title', bath.title);
             setText('bathing-desc', bath.description);
             setText('bathing-updated', `Atualizado: ${bath.updatedAt || 'Hoje'}`);
             setText('pump-hours-label', `⏱️ Filtração: ${bath.pumpHours || '6h/dia'}`);
 
+            // Avisos
+            const noticesSec = document.getElementById('notices-section');
+            const noticeText = (data.portalNotice || '').trim();
+            if (noticesSec) {
+                noticesSec.classList.toggle('hidden', !cfg.notices || !noticeText);
+                setText('portal-notice-text', noticeText);
+            }
+
+            // Agenda / Próxima Visita
+            const schedSec = document.getElementById('schedule-section');
+            if (schedSec) {
+                schedSec.classList.toggle('hidden', !cfg.schedule);
+                setText('schedule-day-text', `Limpeza programada: Toda ${cli.visitDay || 'Segunda'}-feira`);
+                setText('schedule-next-badge', `Próxima: ${getNextVisitLabel(cli.visitDay || 'Segunda')}`);
+            }
+
+            // Parâmetros Químicos
+            const paramsSec = document.getElementById('params-section');
+            if (paramsSec) paramsSec.classList.toggle('hidden', !cfg.params);
             const hasReading = lp && lp.hasReading !== false && lp.ph !== undefined;
             if (!hasReading) {
-                setHTML('params-grid', '<div class="col-span-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center text-xs text-slate-500">Nenhuma análise química registrada ainda. Os parâmetros aparecerão após a primeira visita técnica.</div>');
+                setHTML('params-grid', '<div class="col-span-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center text-xs text-slate-500">Nenhuma análise química registrada ainda.</div>');
             } else {
                 const paramCards = [
                     { label: 'pH', val: lp.ph, ideal: '7.2 – 7.6', ok: lp.ph >= 7.0 && lp.ph <= 7.8 },
@@ -354,10 +510,21 @@
                     </div>`).join(''));
             }
 
+            // Laudo Técnico Completo
+            const visits = Array.isArray(data.visits) ? data.visits : [];
+            const laudoSec = document.getElementById('laudo-section');
+            if (laudoSec) {
+                laudoSec.classList.toggle('hidden', !cfg.laudo || visits.length === 0);
+                if (visits[0]) {
+                    setText('laudo-summary-sub', `Último laudo: ${visits[0].date} • ${visits[0].status || 'Liberada'}`);
+                }
+            }
+
+            // Estoque na casa do cliente
             const stock = Array.isArray(data.homeStock) ? data.homeStock : [];
             const stockSec = document.getElementById('home-stock-section');
             if (stockSec) {
-                stockSec.classList.toggle('hidden', stock.length === 0);
+                stockSec.classList.toggle('hidden', !cfg.homeStock || stock.length === 0);
                 setHTML('home-stock-list', stock.map(s => `
                     <div class="p-2.5 rounded-xl bg-white dark:bg-[#111827] border ${s.low ? 'border-rose-300' : 'border-slate-200 dark:border-[#334155]'}">
                         <p class="font-bold">${escapeHTML(s.name)}</p>
@@ -365,6 +532,12 @@
                     </div>`).join(''));
             }
 
+            // Mensalidade, Pix, Contrato & Recibos
+            const billDocsSec = document.getElementById('billing-docs-section');
+            const showAnyDoc = cfg.billing || cfg.contract || cfg.receipts;
+            if (billDocsSec) billDocsSec.classList.toggle('hidden', !showAnyDoc);
+
+            document.getElementById('billing-header-row')?.classList.toggle('hidden', !cfg.billing);
             setText('billing-sub', `${bill.monthLabel} • ${formatBRL(bill.amount)} (Venc. dia ${bill.dueDay})`);
             const pill = document.getElementById('billing-status-pill');
             if (pill) {
@@ -376,8 +549,8 @@
 
             const pixBox = document.getElementById('pix-pay-box');
             if (pixBox) {
-                pixBox.classList.toggle('hidden', Boolean(bill.paid));
-                if (!bill.paid) {
+                pixBox.classList.toggle('hidden', !cfg.billing || Boolean(bill.paid));
+                if (cfg.billing && !bill.paid) {
                     currentPixCode = buildPixCode(comp.pixKey, comp.companyName, comp.city, bill.amount);
                     setHTML('portal-pix-qr', `
                         <div class="space-y-2">
@@ -388,23 +561,30 @@
                 }
             }
 
+            document.getElementById('btn-card-view-contract')?.classList.toggle('hidden', !cfg.contract);
             setText('contract-signed-badge', cli.contractSigned ? '✓ Assinado' : 'Abrir →');
 
+            document.getElementById('receipts-container')?.classList.toggle('hidden', !cfg.receipts);
             const recs = Array.isArray(data.receipts) ? data.receipts : [];
             setHTML('receipts-list', recs.length === 0
                 ? '<p class="text-xs text-slate-400">Nenhum recibo emitido ainda.</p>'
-                : recs.map(r => `
+                : recs.map((r, idx) => `
                     <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2 text-xs">
-                        <div>
-                            <p class="font-black text-emerald-800 dark:text-emerald-300">${escapeHTML(r.num)} • ${formatBRL(r.amount)}</p>
-                            <p class="text-[11px] text-slate-600 dark:text-slate-400">${escapeHTML(r.reference)} (${escapeHTML(r.date)})</p>
+                        <div class="min-w-0">
+                            <p class="font-black text-emerald-800 dark:text-emerald-300 truncate">${escapeHTML(r.num)} • ${formatBRL(r.amount)}</p>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-400 truncate">${escapeHTML(r.reference)} (${escapeHTML(r.date)})</p>
                         </div>
-                        <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">PAGO</span>
+                        <button type="button" data-open-receipt="${idx}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold shrink-0">👁️ Ver / Baixar</button>
                     </div>`).join(''));
 
-            const visits = Array.isArray(data.visits) ? data.visits : [];
+            // Regras & Dicas
+            document.getElementById('pool-rules-section')?.classList.toggle('hidden', !cfg.poolRules);
+            document.getElementById('water-tips-section')?.classList.toggle('hidden', !cfg.waterTips);
+
+            // Histórico de Visitas
+            document.getElementById('visits-section')?.classList.toggle('hidden', !cfg.visits);
             setHTML('visits-timeline', visits.length === 0
-                ? '<div class="p-4 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center text-xs text-slate-500">Nenhuma limpeza ou laudo técnico realizado ainda. Assim que o técnico concluir a primeira visita, as fotos Antes/Depois e o relatório aparecerão aqui.</div>'
+                ? '<div class="p-4 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center text-xs text-slate-500">Nenhuma limpeza registrada ainda.</div>'
                 : visits.map(v => `
                 <article class="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
@@ -431,6 +611,108 @@
                     </div>
                 </article>`).join(''));
         }
+
+        // Visualizar / Baixar Recibo
+        document.getElementById('receipts-list')?.addEventListener('click', e => {
+            const btn = e.target.closest('[data-open-receipt]');
+            if (!btn || !currentPortalData) return;
+            const idx = parseInt(btn.getAttribute('data-open-receipt'), 10);
+            const rec = (currentPortalData.receipts || [])[idx];
+            if (!rec) return;
+            activeReceiptForModal = rec;
+            const comp = currentPortalData.company || DEMO_DATA.company;
+            const cli = currentPortalData.client || DEMO_DATA.client;
+            setHTML('printable-client-receipt', `
+                <div class="flex items-center justify-between border-b border-slate-300 pb-2">
+                    <div>
+                        <p class="font-black text-sm uppercase text-emerald-700">${escapeHTML(comp.companyName)}</p>
+                        <p class="text-[10px] text-slate-500">CNPJ/CPF: ${escapeHTML(comp.document)} • ${escapeHTML(comp.phone)}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-black text-[11px]">${escapeHTML(rec.num)}</span>
+                </div>
+                <div class="text-center py-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">✓ RECIBO DE PAGAMENTO QUITADO</span>
+                    <p class="text-2xl font-black mt-1">${formatBRL(rec.amount)}</p>
+                    ${rec.amountWords ? `<p class="text-[11px] italic text-slate-500">(${escapeHTML(rec.amountWords)})</p>` : ''}
+                </div>
+                <p>Recebemos de <strong>${escapeHTML(cli.name)}</strong> a importância acima referente a <strong>${escapeHTML(rec.reference)}</strong>, pago via <strong>${escapeHTML(rec.method || 'Pix')}</strong>.</p>
+                <p class="text-[10px] text-slate-500 pt-1">${escapeHTML(comp.city || 'Joinville')}, ${escapeHTML(rec.date)}.</p>
+            `);
+            document.getElementById('receipt-view-modal')?.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-close-receipt-modal')?.addEventListener('click', () => document.getElementById('receipt-view-modal')?.classList.add('hidden'));
+
+        document.getElementById('btn-download-receipt-png')?.addEventListener('click', () => {
+            if (!activeReceiptForModal || !currentPortalData) return;
+            const comp = currentPortalData.company || DEMO_DATA.company;
+            const cli = currentPortalData.client || DEMO_DATA.client;
+            const r = activeReceiptForModal;
+            const canvas = document.createElement('canvas');
+            canvas.width = 620;
+            canvas.height = 380;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#059669';
+            ctx.fillRect(0, 0, 620, 88);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText(`${comp.companyName || 'Piscinas Mattei'} • RECIBO ${r.num || ''}`, 24, 52);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 88, 620, 292);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 32px sans-serif';
+            ctx.fillText(formatBRL(r.amount), 24, 145);
+            ctx.font = '15px sans-serif';
+            ctx.fillText(`Recebemos de: ${cli.name || ''}`, 24, 190);
+            ctx.fillText(`Referência: ${r.reference || ''}`, 24, 222);
+            ctx.fillText(`Forma: ${r.method || 'Pix'} • Data: ${r.date || ''}`, 24, 254);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px sans-serif';
+            ctx.fillText(`CNPJ/CPF: ${comp.document || ''} • ${comp.city || 'Joinville'}`, 24, 320);
+            canvas.toBlob(blob => {
+                if (!blob) return;
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Recibo_${String(r.num || 'PM').replace('#', '')}.png`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Recibo em PNG baixado!');
+            }, 'image/png');
+        });
+
+        // Visualizar / Imprimir Laudo Técnico Completo
+        document.getElementById('btn-open-laudo-modal')?.addEventListener('click', () => {
+            if (!currentPortalData || !Array.isArray(currentPortalData.visits) || !currentPortalData.visits[0]) return;
+            const comp = currentPortalData.company || DEMO_DATA.company;
+            const cli = currentPortalData.client || DEMO_DATA.client;
+            const v = currentPortalData.visits[0];
+            setHTML('printable-client-laudo', `
+                <div class="border-b border-slate-300 pb-2">
+                    <p class="font-black text-sm uppercase">${escapeHTML(comp.companyName)}</p>
+                    <p class="text-[10px] text-slate-500">CNPJ/CPF: ${escapeHTML(comp.document)} • WhatsApp: ${escapeHTML(comp.phone)}</p>
+                </div>
+                <div class="p-2.5 bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-[#334155] space-y-1">
+                    <p><strong>Cliente:</strong> ${escapeHTML(cli.name)}</p>
+                    <p><strong>Endereço:</strong> ${escapeHTML(cli.address)}</p>
+                    <p><strong>Data da Visita:</strong> ${escapeHTML(v.date)}</p>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 text-center">
+                    <div class="p-2 bg-white dark:bg-[#111827] rounded-lg border border-slate-200 dark:border-[#334155]"><strong>pH:</strong> ${escapeHTML(v.ph ?? 7.4)}</div>
+                    <div class="p-2 bg-white dark:bg-[#111827] rounded-lg border border-slate-200 dark:border-[#334155]"><strong>Cloro:</strong> ${escapeHTML(v.cl ?? 2.0)} ppm</div>
+                    <div class="p-2 bg-white dark:bg-[#111827] rounded-lg border border-slate-200 dark:border-[#334155]"><strong>Alcalin.:</strong> ${escapeHTML(v.alk ?? 100)}</div>
+                    <div class="p-2 bg-white dark:bg-[#111827] rounded-lg border border-slate-200 dark:border-[#334155]"><strong>Dureza:</strong> ${escapeHTML(v.hard ?? 220)}</div>
+                    <div class="p-2 bg-white dark:bg-[#111827] rounded-lg border border-slate-200 dark:border-[#334155]"><strong>Cianúrico:</strong> ${escapeHTML(v.cya ?? 40)}</div>
+                    <div class="p-2 bg-white dark:bg-[#111827] rounded-lg border border-slate-200 dark:border-[#334155]"><strong>Temp.:</strong> ${escapeHTML(v.temp ?? 27)}°C</div>
+                </div>
+                <p><strong>Serviços Executados:</strong> ${(v.services || []).map(escapeHTML).join(', ')}</p>
+                <p><strong>Produtos Aplicados:</strong> ${escapeHTML(v.productsApplied || 'Manutenção padrão')}</p>
+                <div class="p-2.5 rounded-xl bg-emerald-600 text-white font-black text-center">${escapeHTML(v.status || 'Piscina Liberada para Uso Banho')}</div>
+                ${v.signatureUrl ? `<div class="text-center pt-2"><img src="${v.signatureUrl}" class="h-12 mx-auto"><p class="text-[10px] text-slate-500">Assinatura Responsável Técnico</p></div>` : ''}
+            `);
+            document.getElementById('laudo-view-modal')?.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-laudo-modal')?.addEventListener('click', () => document.getElementById('laudo-view-modal')?.classList.add('hidden'));
 
         function openClientContractModal() {
             if (!currentPortalData) return;
@@ -598,3 +880,4 @@
     </script>
 </body>
 </html>
+```
