@@ -1208,6 +1208,12 @@
             <form id="client-form" class="space-y-3 text-xs">
                 <input type="hidden" id="client-id">
 
+                <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-[#0f172a] p-1 rounded-2xl">
+                    <button type="button" data-client-modal-tab="dados" class="py-2 rounded-xl font-extrabold bg-pool-600 text-white">👤 Dados do Cliente</button>
+                    <button type="button" data-client-modal-tab="portal" class="py-2 rounded-xl font-bold text-slate-600 dark:text-slate-300">✨ Portal VIP &amp; Ordem</button>
+                </div>
+
+                <div id="client-tab-dados" class="space-y-3">
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" data-plan-choice="mensal" class="py-2.5 rounded-xl border-2 border-pool-600 bg-pool-50 dark:bg-pool-950/60 font-extrabold text-pool-800 dark:text-pool-300">📅 Plano Mensal</button>
                     <button type="button" data-plan-choice="avulsa" class="py-2.5 rounded-xl border border-slate-300 dark:border-[#334155] font-bold text-slate-600 dark:text-slate-300">⚡ Visita Avulsa</button>
@@ -1296,8 +1302,9 @@
                     <label class="block font-bold mb-1">Observações Técnicas / Acesso</label>
                     <input type="text" id="client-notes" placeholder="Ex: Senha portão, filtro, pet..." class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
                 </div>
+                </div>
 
-                <div class="p-3 rounded-2xl bg-pool-50/70 dark:bg-pool-950/40 border border-pool-200 dark:border-[#1e293b] space-y-2.5">
+                <div id="client-tab-portal" class="hidden p-3 rounded-2xl bg-pool-50/70 dark:bg-pool-950/40 border border-pool-200 dark:border-[#1e293b] space-y-2.5">
                     <label class="flex items-center gap-2 cursor-pointer font-extrabold text-emerald-700 dark:text-emerald-300">
                         <input type="checkbox" id="client-has-portal-vip" class="w-4 h-4 rounded">
                         <span>✨ Contratou Portal VIP (Serviço Adicional)</span>
@@ -1310,22 +1317,50 @@
                         <input type="checkbox" id="client-is-condo" class="w-4 h-4 rounded">
                         <span>🏢 É Condomínio (2 Portais: Administração + Moradores)</span>
                     </label>
+                    <div class="space-y-1.5">
+                        <label class="block font-bold text-[11px]">📢 Aviso / Recado no Portal VIP (Editável + Imagem)</label>
+                        <textarea id="client-portal-notice" rows="2" placeholder="Ex: Manutenção às segundas • Filtro 6h/dia" class="w-full px-3 py-1.5 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-[11px]"></textarea>
+                        <div class="flex items-center gap-2">
+                            <label class="flex-1 py-1.5 px-2.5 rounded-xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-[#334155] text-center cursor-pointer text-[11px] font-bold truncate">
+                                <span id="client-notice-img-label">📷 Anexar Imagem do Aviso</span>
+                                <input type="file" id="client-portal-notice-img-input" accept="image/*" class="hidden">
+                            </label>
+                            <button type="button" id="btn-clear-notice-img" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[10px] font-extrabold">Remover</button>
+                        </div>
+                        <img id="client-portal-notice-img-preview" src="" alt="Preview Aviso" class="hidden w-full h-24 object-cover rounded-xl border border-slate-200 dark:border-[#334155]">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block font-bold text-[11px]">💡 Dicas de Uso (Editável + Imagem)</label>
+                        <textarea id="client-water-tips" rows="3" placeholder="Dicas para manter a água cristalina..." class="w-full px-3 py-1.5 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-[11px] leading-relaxed"></textarea>
+                        <div class="flex items-center gap-2">
+                            <label class="flex-1 py-1.5 px-2.5 rounded-xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-[#334155] text-center cursor-pointer text-[11px] font-bold truncate">
+                                <span id="client-tips-img-label">📷 Anexar Imagem da Dica</span>
+                                <input type="file" id="client-water-tips-img-input" accept="image/*" class="hidden">
+                            </label>
+                            <button type="button" id="btn-clear-tips-img" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[10px] font-extrabold">Remover</button>
+                        </div>
+                        <img id="client-water-tips-img-preview" src="" alt="Preview Dica" class="hidden w-full h-24 object-cover rounded-xl border border-slate-200 dark:border-[#334155]">
+                    </div>
                     <div>
-                        <label class="block font-bold mb-1 text-[11px]">📢 Aviso / Recado no Portal VIP (Opcional)</label>
-                        <input type="text" id="client-portal-notice" placeholder="Ex: Manutenção às segundas • Filtro 6h/dia" class="w-full px-3 py-1.5 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl">
+                        <label class="block font-bold mb-1 text-[11px]">📜 Regras da Piscina (1 regra por linha — Editável)</label>
+                        <textarea id="client-pool-rules" rows="4" placeholder="Digite 1 regra por linha..." class="w-full px-3 py-1.5 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#334155] rounded-xl text-[11px] leading-relaxed"></textarea>
                     </div>
                     <button type="button" id="btn-toggle-portal-cfg" class="w-full py-2 px-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-300 dark:border-[#334155] font-extrabold text-left flex items-center justify-between">
-                        <span>🎛️ Escolher funções visíveis no Portal VIP</span>
+                        <span>🎛️ Funções visíveis &amp; Sequência</span>
                         <span id="portal-cfg-arrow">▾</span>
                     </button>
-                    <div id="portal-cfg-panel" class="hidden space-y-3 pt-1">
+                    <div id="portal-cfg-panel" class="space-y-3 pt-1">
                         <div>
                             <p id="portal-cfg-admin-title" class="text-[11px] font-black uppercase text-pool-700 dark:text-pool-300 mb-1.5">Portal do Cliente:</p>
                             <div id="portal-cfg-admin-grid" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
+                            <p class="text-[10px] font-extrabold uppercase text-slate-500 mt-2 mb-1">↕️ Sequência das seções (↑ / ↓):</p>
+                            <div id="portal-order-admin-list" class="space-y-1 text-[11px]"></div>
                         </div>
                         <div id="portal-cfg-resident-wrap" class="hidden pt-2 border-t border-pool-200 dark:border-[#334155]">
                             <p class="text-[11px] font-black uppercase text-emerald-700 dark:text-emerald-300 mb-1.5">Portal dos Moradores (Condomínio):</p>
                             <div id="portal-cfg-resident-grid" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
+                            <p class="text-[10px] font-extrabold uppercase text-slate-500 mt-2 mb-1">↕️ Sequência Moradores (↑ / ↓):</p>
+                            <div id="portal-order-resident-list" class="space-y-1 text-[11px]"></div>
                         </div>
                     </div>
                 </div>
@@ -2768,8 +2803,14 @@
                 },
                 isCondo: Boolean(c.isCondo),
                 portalNotice: c.portalNotice || '',
+                portalNoticeImg: c.portalNoticeImg || '',
+                waterTips: c.waterTips || DEFAULT_WATER_TIPS,
+                waterTipsImg: c.waterTipsImg || '',
+                poolRules: c.poolRules || DEFAULT_POOL_RULES,
                 portalConfig: Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG, c.portalConfig || {}),
                 residentConfig: Object.assign({}, DEFAULT_PORTAL_RESIDENT_CFG, c.residentConfig || {}),
+                portalOrder: Array.isArray(c.portalOrder) && c.portalOrder.length ? c.portalOrder : DEFAULT_PORTAL_ORDER.slice(),
+                residentOrder: Array.isArray(c.residentOrder) && c.residentOrder.length ? c.residentOrder : DEFAULT_PORTAL_ORDER.slice(),
                 receipts: Array.isArray(c.portalReceipts) ? c.portalReceipts : [],
                 visits: visits.map(function(v) {
                     return {
@@ -3666,7 +3707,8 @@
             { key: 'visits', label: '📸 Fotos Antes/Depois' },
             { key: 'schedule', label: '📅 Próxima Visita' },
             { key: 'notices', label: '📢 Avisos do Técnico' },
-            { key: 'waterTips', label: '💡 Dicas & Clima' },
+            { key: 'waterTips', label: '💡 Dicas de Uso' },
+            { key: 'weather', label: '🌦️ Clima (10 Dias)' },
             { key: 'poolRules', label: '📜 Regras da Piscina' },
             { key: 'homeStock', label: '🧴 Estoque em Casa' },
             { key: 'billing', label: '💳 Mensalidade & Pix' },
@@ -3676,16 +3718,41 @@
         ];
         var DEFAULT_PORTAL_ADMIN_CFG = {
             status: true, params: true, laudo: true, visits: true, schedule: true,
-            notices: true, waterTips: true, poolRules: false, homeStock: true,
+            notices: true, waterTips: true, weather: true, poolRules: false, homeStock: true,
             billing: true, receipts: true, contract: true, requestExtra: true
         };
         var DEFAULT_PORTAL_RESIDENT_CFG = {
             status: true, params: true, laudo: false, visits: true, schedule: true,
-            notices: true, waterTips: true, poolRules: true, homeStock: false,
+            notices: true, waterTips: true, weather: true, poolRules: true, homeStock: false,
             billing: false, receipts: false, contract: false, requestExtra: false
         };
+        var PORTAL_ORDER_LABELS = {
+            status: '🟢 Semáforo de Banho',
+            notices: '📢 Avisos do Técnico',
+            schedule: '📅 Agenda / Próxima Visita',
+            params: '🧪 Análise Química',
+            laudo: '📋 Laudo Técnico Completo',
+            homeStock: '🧴 Estoque em Casa',
+            billingDocs: '💳 Mensalidade, Pix, Contrato & Recibos',
+            poolRules: '📜 Regras da Piscina',
+            waterTips: '💡 Dicas de Uso',
+            weather: '🌦️ Clima (10 Dias)',
+            visits: '📸 Fotos Antes/Depois'
+        };
+        var DEFAULT_WATER_TIPS = 'Mantenha a motobomba filtrando pelo menos 6 horas por dia (preferencialmente no período diurno) e aguarde 4 horas após aplicações químicas ou chuvas fortes antes do banho.';
+        var modalNoticeImgBase64 = '';
+        var modalTipsImgBase64 = '';
+        var DEFAULT_POOL_RULES = [
+            '🚿 Ducha obrigatória antes de entrar na água.',
+            '🚫 Proibido vidro ou objetos cortantes na área da piscina.',
+            '👶 Crianças devem estar sempre acompanhadas por um responsável.',
+            '🧴 Evite excesso de bronzeadores/óleos para não turvar a água.'
+        ].join('\n');
+        var DEFAULT_PORTAL_ORDER = ['status', 'notices', 'schedule', 'weather', 'params', 'laudo', 'homeStock', 'billingDocs', 'poolRules', 'waterTips', 'visits'];
         var modalPortalAdminCfg = Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG);
         var modalPortalResidentCfg = Object.assign({}, DEFAULT_PORTAL_RESIDENT_CFG);
+        var modalPortalAdminOrder = DEFAULT_PORTAL_ORDER.slice();
+        var modalPortalResidentOrder = DEFAULT_PORTAL_ORDER.slice();
 
         function renderPortalConfigGrids() {
             var isCondo = Boolean((document.getElementById('client-is-condo') || {}).checked);
@@ -3712,7 +3779,85 @@
                     '</label>';
                 }).join('');
             }
+
+            function renderOrderListHTML(orderArr, scope) {
+                return orderArr.map(function(key, idx) {
+                    return '<div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#334155]">' +
+                        '<span class="font-bold truncate">' + (idx + 1) + '. ' + (PORTAL_ORDER_LABELS[key] || key) + '</span>' +
+                        '<div class="flex items-center gap-1 shrink-0">' +
+                            '<button type="button" data-move-portal="' + scope + '" data-idx="' + idx + '" data-dir="-1" class="w-6 h-6 rounded bg-slate-100 dark:bg-[#1e293b] font-black' + (idx === 0 ? ' opacity-40' : '') + '">↑</button>' +
+                            '<button type="button" data-move-portal="' + scope + '" data-idx="' + idx + '" data-dir="1" class="w-6 h-6 rounded bg-slate-100 dark:bg-[#1e293b] font-black' + (idx === orderArr.length - 1 ? ' opacity-40' : '') + '">↓</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            var ordAdm = document.getElementById('portal-order-admin-list');
+            if (ordAdm) ordAdm.innerHTML = renderOrderListHTML(modalPortalAdminOrder, 'admin');
+            var ordRes = document.getElementById('portal-order-resident-list');
+            if (ordRes && isCondo) ordRes.innerHTML = renderOrderListHTML(modalPortalResidentOrder, 'resident');
         }
+
+        document.addEventListener('click', function(e) {
+            var mv = e.target.closest('[data-move-portal]');
+            if (!mv) return;
+            var scope = mv.getAttribute('data-move-portal');
+            var idx = parseInt(mv.getAttribute('data-idx'), 10);
+            var dir = parseInt(mv.getAttribute('data-dir'), 10);
+            var arr = scope === 'admin' ? modalPortalAdminOrder : modalPortalResidentOrder;
+            var nextIdx = idx + dir;
+            if (nextIdx < 0 || nextIdx >= arr.length) return;
+            var tmp = arr[idx];
+            arr[idx] = arr[nextIdx];
+            arr[nextIdx] = tmp;
+            renderPortalConfigGrids();
+        });
+
+        function switchClientModalTab(tab) {
+            var isDados = tab !== 'portal';
+            document.getElementById('client-tab-dados').classList.toggle('hidden', !isDados);
+            document.getElementById('client-tab-portal').classList.toggle('hidden', isDados);
+            document.querySelectorAll('[data-client-modal-tab]').forEach(function(b) {
+                var act = b.getAttribute('data-client-modal-tab') === (isDados ? 'dados' : 'portal');
+                b.className = act ? 'py-2 rounded-xl font-extrabold bg-pool-600 text-white' : 'py-2 rounded-xl font-bold text-slate-600 dark:text-slate-300';
+            });
+        }
+        document.querySelectorAll('[data-client-modal-tab]').forEach(function(b) {
+            b.addEventListener('click', function() { switchClientModalTab(b.getAttribute('data-client-modal-tab')); });
+        });
+
+        function updatePortalMediaPreviews() {
+            var nImg = document.getElementById('client-portal-notice-img-preview');
+            var nClr = document.getElementById('btn-clear-notice-img');
+            var nLbl = document.getElementById('client-notice-img-label');
+            if (nImg && nClr && nLbl) {
+                nImg.src = modalNoticeImgBase64 || '';
+                nImg.classList.toggle('hidden', !modalNoticeImgBase64);
+                nClr.classList.toggle('hidden', !modalNoticeImgBase64);
+                nLbl.textContent = modalNoticeImgBase64 ? '✓ Imagem anexada (trocar)' : '📷 Anexar Imagem do Aviso';
+            }
+            var tImg = document.getElementById('client-water-tips-img-preview');
+            var tClr = document.getElementById('btn-clear-tips-img');
+            var tLbl = document.getElementById('client-tips-img-label');
+            if (tImg && tClr && tLbl) {
+                tImg.src = modalTipsImgBase64 || '';
+                tImg.classList.toggle('hidden', !modalTipsImgBase64);
+                tClr.classList.toggle('hidden', !modalTipsImgBase64);
+                tLbl.textContent = modalTipsImgBase64 ? '✓ Imagem anexada (trocar)' : '📷 Anexar Imagem da Dica';
+            }
+        }
+        on('client-portal-notice-img-input', 'change', function(e) {
+            var f = e.target.files && e.target.files[0];
+            if (!f) return;
+            compressImageFile(f, 640, 0.72).then(function(res) { modalNoticeImgBase64 = res; updatePortalMediaPreviews(); });
+        });
+        on('btn-clear-notice-img', 'click', function() { modalNoticeImgBase64 = ''; updatePortalMediaPreviews(); });
+        on('client-water-tips-img-input', 'change', function(e) {
+            var f = e.target.files && e.target.files[0];
+            if (!f) return;
+            compressImageFile(f, 640, 0.72).then(function(res) { modalTipsImgBase64 = res; updatePortalMediaPreviews(); });
+        });
+        on('btn-clear-tips-img', 'click', function() { modalTipsImgBase64 = ''; updatePortalMediaPreviews(); });
 
         on('btn-toggle-portal-cfg', 'click', function() {
             var p = document.getElementById('portal-cfg-panel');
@@ -3831,8 +3976,17 @@
             document.getElementById('client-portal-vip-price-wrap').classList.toggle('hidden', !hasVip);
             document.getElementById('client-is-condo').checked = isEdit ? Boolean(client.isCondo) : false;
             document.getElementById('client-portal-notice').value = isEdit ? (client.portalNotice || '') : '';
+            document.getElementById('client-water-tips').value = isEdit && client.waterTips ? client.waterTips : DEFAULT_WATER_TIPS;
+            document.getElementById('client-pool-rules').value = isEdit && client.poolRules ? client.poolRules : DEFAULT_POOL_RULES;
+            modalNoticeImgBase64 = isEdit ? (client.portalNoticeImg || '') : '';
+            modalTipsImgBase64 = isEdit ? (client.waterTipsImg || '') : '';
+            updatePortalMediaPreviews();
             modalPortalAdminCfg = Object.assign({}, DEFAULT_PORTAL_ADMIN_CFG, isEdit && client.portalConfig ? client.portalConfig : {});
             modalPortalResidentCfg = Object.assign({}, DEFAULT_PORTAL_RESIDENT_CFG, isEdit && client.residentConfig ? client.residentConfig : {});
+            modalPortalAdminOrder = isEdit && Array.isArray(client.portalOrder) && client.portalOrder.length ? client.portalOrder.slice() : DEFAULT_PORTAL_ORDER.slice();
+            modalPortalResidentOrder = isEdit && Array.isArray(client.residentOrder) && client.residentOrder.length ? client.residentOrder.slice() : DEFAULT_PORTAL_ORDER.slice();
+            if (modalPortalAdminOrder.indexOf('weather') === -1) modalPortalAdminOrder.push('weather');
+            if (modalPortalResidentOrder.indexOf('weather') === -1) modalPortalResidentOrder.push('weather');
             renderPortalConfigGrids();
             modalClientStock = isEdit && Array.isArray(client.clientStock) ? JSON.parse(JSON.stringify(client.clientStock)) : [];
 
@@ -3846,6 +4000,7 @@
             }
             selectProductMode(isEdit ? (client.productMode || 'mattei') : 'mattei');
             document.getElementById('btn-delete-client').classList.toggle('hidden', !isEdit);
+            switchClientModalTab('dados');
             window.openModal('client-modal');
         }
 
@@ -3881,8 +4036,14 @@
                 portalVipPrice: Boolean(document.getElementById('client-has-portal-vip').checked) ? (parseFloat(document.getElementById('client-portal-vip-price').value) || 0) : 0,
                 isCondo: Boolean(document.getElementById('client-is-condo').checked),
                 portalNotice: document.getElementById('client-portal-notice').value.trim(),
+                portalNoticeImg: modalNoticeImgBase64 || '',
+                waterTips: document.getElementById('client-water-tips').value.trim() || DEFAULT_WATER_TIPS,
+                waterTipsImg: modalTipsImgBase64 || '',
+                poolRules: document.getElementById('client-pool-rules').value.trim() || DEFAULT_POOL_RULES,
                 portalConfig: Object.assign({}, modalPortalAdminCfg),
-                residentConfig: Object.assign({}, modalPortalResidentCfg)
+                residentConfig: Object.assign({}, modalPortalResidentCfg),
+                portalOrder: modalPortalAdminOrder.slice(),
+                residentOrder: modalPortalResidentOrder.slice()
             };
             if (!id) {
                 payload.paid = false;
