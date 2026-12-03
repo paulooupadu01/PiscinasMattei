@@ -110,9 +110,10 @@
         </section>
 
         <!-- MURAL DE AVISOS DO TÉCNICO -->
-        <section id="notices-section" class="hidden bg-sky-50 dark:bg-sky-950/40 rounded-3xl border border-sky-200 dark:border-sky-800 p-4 space-y-1.5">
+        <section id="notices-section" class="hidden bg-sky-50 dark:bg-sky-950/40 rounded-3xl border border-sky-200 dark:border-sky-800 p-4 space-y-2">
             <h3 class="text-sm font-black text-sky-900 dark:text-sky-200">📢 Avisos &amp; Recomendações Técnicas</h3>
-            <p id="portal-notice-text" class="text-xs text-sky-800 dark:text-sky-300 leading-relaxed"></p>
+            <p id="portal-notice-text" class="text-xs text-sky-800 dark:text-sky-300 leading-relaxed whitespace-pre-line"></p>
+            <img id="portal-notice-img" src="" alt="Imagem do Aviso" class="hidden w-full max-h-56 object-cover rounded-2xl border border-sky-200 dark:border-sky-800 cursor-pointer">
         </section>
 
         <!-- AGENDA / PRÓXIMA VISITA -->
@@ -179,13 +180,8 @@
 
         <!-- REGRAS DE USO (CONDOMÍNIO / MORADORES) -->
         <section id="pool-rules-section" class="hidden bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-2.5">
-            <h3 class="text-sm font-black">📜 Boas Práticas &amp; Regras da Piscina</h3>
-            <ul class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
-                <li>🚿 <strong>Ducha obrigatória</strong> antes de entrar na água (remove protetor e suor).</li>
-                <li>🚫 <strong>Proibido vidro</strong> ou objetos cortantes na área da piscina.</li>
-                <li>👶 <strong>Crianças</strong> devem estar sempre acompanhadas por um responsável.</li>
-                <li>🧴 Evite excesso de bronzeadores/óleos para não turvar a água e sobrecarregar o filtro.</li>
-            </ul>
+            <h3 class="text-sm font-black">📜 Regras da Piscina</h3>
+            <ul id="pool-rules-list" class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed"></ul>
         </section>
 
         <!-- PREVISÃO DO TEMPO (10 DIAS) -->
@@ -206,9 +202,8 @@
         <!-- DICAS DE USO & SEGURANÇA -->
         <section id="water-tips-section" class="hidden bg-teal-50/70 dark:bg-teal-950/30 rounded-3xl border border-teal-200 dark:border-teal-800 p-4 space-y-2">
             <h3 class="text-sm font-black text-teal-900 dark:text-teal-200">💡 Dicas para Água Sempre Cristalina</h3>
-            <p class="text-xs text-teal-800 dark:text-teal-300 leading-relaxed">
-                Mantenha a motobomba filtrando pelo menos <strong>6 horas por dia</strong> (preferencialmente no período diurno) e aguarde <strong>4 horas</strong> após aplicações químicas ou chuvas fortes antes do banho.
-            </p>
+            <p id="portal-water-tips-text" class="text-xs text-teal-800 dark:text-teal-300 leading-relaxed whitespace-pre-line"></p>
+            <img id="portal-water-tips-img" src="" alt="Imagem da Dica" class="hidden w-full max-h-56 object-cover rounded-2xl border border-teal-200 dark:border-teal-800 cursor-pointer">
         </section>
 
         <!-- HISTÓRICO DE VISITAS & FOTOS ANTES / DEPOIS -->
@@ -607,9 +602,15 @@
             // Avisos
             const noticesSec = document.getElementById('notices-section');
             const noticeText = (data.portalNotice || '').trim();
+            const noticeImg = (data.portalNoticeImg || '').trim();
             if (noticesSec) {
-                noticesSec.classList.toggle('hidden', !cfg.notices || !noticeText);
+                noticesSec.classList.toggle('hidden', !cfg.notices || (!noticeText && !noticeImg));
                 setText('portal-notice-text', noticeText);
+                const nImgEl = document.getElementById('portal-notice-img');
+                if (nImgEl) {
+                    nImgEl.src = noticeImg || '';
+                    nImgEl.classList.toggle('hidden', !noticeImg);
+                }
             }
 
             // Agenda / Próxima Visita
@@ -714,7 +715,25 @@
 
             // Regras & Dicas
             document.getElementById('pool-rules-section')?.classList.toggle('hidden', !cfg.poolRules);
+            const defaultRules = [
+                '🚿 Ducha obrigatória antes de entrar na água.',
+                '🚫 Proibido vidro ou objetos cortantes na área da piscina.',
+                '👶 Crianças devem estar sempre acompanhadas por um responsável.',
+                '🧴 Evite excesso de bronzeadores/óleos para não turvar a água.'
+            ];
+            const rulesLines = (data.poolRules && String(data.poolRules).trim())
+                ? String(data.poolRules).split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+                : defaultRules;
+            setHTML('pool-rules-list', rulesLines.map(r => `<li>${escapeHTML(r)}</li>`).join(''));
             document.getElementById('water-tips-section')?.classList.toggle('hidden', !cfg.waterTips);
+            const defaultTip = 'Mantenha a motobomba filtrando pelo menos 6 horas por dia (preferencialmente no período diurno) e aguarde 4 horas após aplicações químicas ou chuvas fortes antes do banho.';
+            setText('portal-water-tips-text', (data.waterTips && String(data.waterTips).trim()) ? String(data.waterTips).trim() : defaultTip);
+            const tipsImg = (data.waterTipsImg || '').trim();
+            const tImgEl = document.getElementById('portal-water-tips-img');
+            if (tImgEl) {
+                tImgEl.src = tipsImg || '';
+                tImgEl.classList.toggle('hidden', !tipsImg);
+            }
             const weatherSec = document.getElementById('weather-section');
             if (weatherSec) {
                 weatherSec.classList.toggle('hidden', !cfg.weather);
@@ -965,6 +984,15 @@
             document.getElementById('zoom-img-el').src = src;
             setText('zoom-cap-el', b.getAttribute('data-zoom-cap') || '');
             document.getElementById('photo-zoom-modal')?.classList.remove('hidden');
+        });
+        ['portal-notice-img', 'portal-water-tips-img'].forEach(imgId => {
+            document.getElementById(imgId)?.addEventListener('click', e => {
+                const src = e.currentTarget.getAttribute('src');
+                if (!src) return;
+                document.getElementById('zoom-img-el').src = src;
+                setText('zoom-cap-el', imgId === 'portal-notice-img' ? 'Aviso Técnico' : 'Dica de Uso');
+                document.getElementById('photo-zoom-modal')?.classList.remove('hidden');
+            });
         });
         document.getElementById('btn-close-zoom')?.addEventListener('click', () => document.getElementById('photo-zoom-modal')?.classList.add('hidden'));
 
