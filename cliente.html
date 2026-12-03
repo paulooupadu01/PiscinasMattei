@@ -426,6 +426,30 @@
             const bill = data.billing || DEMO_DATA.billing;
             const { cfg, isResidentView } = getActiveFeatureConfig(data);
 
+            const DEFAULT_ORDER = ['status', 'notices', 'schedule', 'params', 'laudo', 'homeStock', 'billingDocs', 'poolRules', 'waterTips', 'visits'];
+            const orderArr = isResidentView
+                ? (Array.isArray(data.residentOrder) && data.residentOrder.length ? data.residentOrder : DEFAULT_ORDER)
+                : (Array.isArray(data.portalOrder) && data.portalOrder.length ? data.portalOrder : DEFAULT_ORDER);
+            const sectionMap = {
+                status: 'bathing-status-card',
+                notices: 'notices-section',
+                schedule: 'schedule-section',
+                params: 'params-section',
+                laudo: 'laudo-section',
+                homeStock: 'home-stock-section',
+                billingDocs: 'billing-docs-section',
+                poolRules: 'pool-rules-section',
+                waterTips: 'water-tips-section',
+                visits: 'visits-section'
+            };
+            const mainContainer = document.getElementById('portal-main');
+            if (mainContainer) {
+                orderArr.forEach(k => {
+                    const el = document.getElementById(sectionMap[k]);
+                    if (el) mainContainer.appendChild(el);
+                });
+            }
+
             const roleBadge = document.getElementById('hdr-role-badge');
             if (roleBadge) {
                 if (data.isCondo) {
