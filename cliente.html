@@ -188,6 +188,21 @@
             </ul>
         </section>
 
+        <!-- PREVISÃO DO TEMPO (10 DIAS) -->
+        <section id="weather-section" class="hidden bg-white dark:bg-[#111827] rounded-3xl border border-slate-200 dark:border-[#1e293b] p-4 shadow-xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-black">🌦️ Clima — Próximos 10 Dias</h3>
+                    <p id="weather-city-label" class="text-[11px] text-slate-500 mt-0.5">Calculando região...</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-black shrink-0">10 DIAS</span>
+            </div>
+            <div id="weather-pool-tip" class="hidden p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-[11px] text-sky-800 dark:text-sky-300 font-semibold"></div>
+            <div id="weather-10days-list" class="flex gap-2 overflow-x-auto pb-1">
+                <p class="text-xs text-slate-400">Carregando previsão...</p>
+            </div>
+        </section>
+
         <!-- DICAS DE USO & SEGURANÇA -->
         <section id="water-tips-section" class="hidden bg-teal-50/70 dark:bg-teal-950/30 rounded-3xl border border-teal-200 dark:border-teal-800 p-4 space-y-2">
             <h3 class="text-sm font-black text-teal-900 dark:text-teal-200">💡 Dicas para Água Sempre Cristalina</h3>
@@ -318,12 +333,12 @@
 
         const DEFAULT_ADMIN_CFG = {
             status: true, params: true, laudo: true, visits: true, schedule: true,
-            notices: true, waterTips: true, poolRules: false, homeStock: true,
+            notices: true, waterTips: true, weather: true, poolRules: false, homeStock: true,
             billing: true, receipts: true, contract: true, requestExtra: true
         };
         const DEFAULT_RESIDENT_CFG = {
             status: true, params: true, laudo: false, visits: true, schedule: true,
-            notices: true, waterTips: true, poolRules: true, homeStock: false,
+            notices: true, waterTips: true, weather: true, poolRules: true, homeStock: false,
             billing: false, receipts: false, contract: false, requestExtra: false
         };
 
@@ -402,6 +417,100 @@
             return { cfg: base, isResidentView };
         }
 
+        let lastWeatherQueryKey = '';
+        function extractCityCandidates(address, fallbackCity) {
+            const candidates = [];
+            const raw = String(address || '').trim();
+            if (raw) {
+                const commaParts = raw.split(',').map(p => p.trim()).filter(Boolean);
+                const dashParts = raw.split('-').map(p => p.trim()).filter(Boolean);
+                if (commaParts.length > 1) candidates.push(commaParts[commaParts.length - 1].replace(/\d+/g, '').trim());
+                if (dashParts.length > 1) candidates.push(dashParts[dashParts.length - 1].replace(/\d+/g, '').trim());
+            }
+            if (fallbackCity) candidates.push(String(fallbackCity).trim());
+            candidates.push('Joinville');
+            return candidates.filter((v, i, a) => v && v.length >= 3 && a.indexOf(v) === i);
+        }
+
+        function wmoToIconAndLabel(code) {
+            if (code === 0) return { icon: '☀️', label: 'Sol' };
+            if (code <= 3) return { icon: '⛅', label: 'Nublado' };
+            if (code <= 48) return { icon: '🌫️', label: 'Neblina' };
+            if (code <= 67 || (code >= 80 && code <= 82)) return { icon: '🌧️', label: 'Chuva' };
+            if (code >= 95) return { icon: '⛈️', label: 'Trovoada' };
+            return { icon: '🌦️', label: 'Instável' };
+        }
+
+        async function loadWeatherForecast(address, fallbackCity) {
+            const key = `${address}|${fallbackCity}`;
+            if (lastWeatherQueryKey === key) return;
+            lastWeatherQueryKey = key;
+            const listEl = document.getElementById('weather-10days-list');
+            const cityEl = document.getElementById('weather-city-label');
+            const tipEl = document.getElementById('weather-pool-tip');
+            try {
+                const candidates = extractCityCandidates(address, fallbackCity);
+                let geo = null;
+                for (const cand of candidates) {
+                    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cand)}&count=1&language=pt&format=json`);
+                    if (r.ok) {
+                        const j = await r.json();
+                        if (j && Array.isArray(j.results) && j.results[0]) {
+                            geo = j.results[0];
+                            break;
+                        }
+                    }
+                }
+                if (!geo) throw new Error('Cidade não encontrada');
+                if (cityEl) cityEl.textContent = `📍 ${geo.name}${geo.admin1 ? ' - ' + geo.admin1 : ''}`;
+
+                const fRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=10&timezone=auto`);
+                if (!fRes.ok) throw new Error('Erro previsão');
+                const fData = await fRes.json();
+                const d = fData && fData.daily ? fData.daily : null;
+                if (!d || !Array.isArray(d.time)) throw new Error('Dados vazios');
+
+                const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+                let hasRain = false;
+                let maxHeat = 0;
+
+                const cardsHtml = d.time.map((iso, i) => {
+                    const dt = new Date(iso + 'T12:00:00');
+                    const dayLbl = i === 0 ? 'Hoje' : `${weekDays[dt.getDay()]} ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+                    const w = wmoToIconAndLabel(d.weather_code[i]);
+                    const tmax = Math.round(d.temperature_2m_max[i]);
+                    const tmin = Math.round(d.temperature_2m_min[i]);
+                    const rain = d.precipitation_probability_max ? (d.precipitation_probability_max[i] || 0) : 0;
+                    if (rain >= 50) hasRain = true;
+                    if (tmax > maxHeat) maxHeat = tmax;
+                    return `<div class="min-w-[82px] p-2.5 rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#334155] text-center shrink-0 space-y-1">
+                        <p class="text-[10px] font-black text-pool-700 dark:text-pool-300">${escapeHTML(dayLbl)}</p>
+                        <p class="text-xl leading-none">${w.icon}</p>
+                        <p class="text-[10px] text-slate-500">${w.label}</p>
+                        <p class="text-xs font-black">${tmax}° <span class="text-slate-400 font-bold">${tmin}°</span></p>
+                        <p class="text-[10px] font-bold text-sky-600 dark:text-sky-400">💧 ${rain}%</p>
+                    </div>`;
+                }).join('');
+
+                if (listEl) listEl.innerHTML = cardsHtml;
+                if (tipEl) {
+                    if (hasRain) {
+                        tipEl.textContent = '🌧️ Há previsão de chuva nos próximos dias: evite o uso durante temporais e mantenha a filtração em dia.';
+                        tipEl.classList.remove('hidden');
+                    } else if (maxHeat >= 30) {
+                        tipEl.textContent = '☀️ Dias quentes pela frente: o calor aumenta o consumo de cloro, mantenha a bomba ligada 6h–8h/dia.';
+                        tipEl.classList.remove('hidden');
+                    } else {
+                        tipEl.classList.add('hidden');
+                    }
+                }
+            } catch (e) {
+                lastWeatherQueryKey = '';
+                if (cityEl) cityEl.textContent = address || fallbackCity || 'Região cadastrada';
+                if (listEl) listEl.innerHTML = '<p class="text-xs text-slate-400">Previsão indisponível no momento (verifique sua conexão).</p>';
+            }
+        }
+
         function getNextVisitLabel(visitDay) {
             const daysMap = { 'Domingo': 0, 'Segunda': 1, 'Terça': 2, 'Quarta': 3, 'Quinta': 4, 'Sexta': 5, 'Sábado': 6 };
             const target = daysMap[visitDay] !== undefined ? daysMap[visitDay] : 1;
@@ -426,14 +535,16 @@
             const bill = data.billing || DEMO_DATA.billing;
             const { cfg, isResidentView } = getActiveFeatureConfig(data);
 
-            const DEFAULT_ORDER = ['status', 'notices', 'schedule', 'params', 'laudo', 'homeStock', 'billingDocs', 'poolRules', 'waterTips', 'visits'];
-            const orderArr = isResidentView
-                ? (Array.isArray(data.residentOrder) && data.residentOrder.length ? data.residentOrder : DEFAULT_ORDER)
-                : (Array.isArray(data.portalOrder) && data.portalOrder.length ? data.portalOrder : DEFAULT_ORDER);
+            const DEFAULT_ORDER = ['status', 'notices', 'schedule', 'weather', 'params', 'laudo', 'homeStock', 'billingDocs', 'poolRules', 'waterTips', 'visits'];
+            let orderArr = isResidentView
+                ? (Array.isArray(data.residentOrder) && data.residentOrder.length ? data.residentOrder.slice() : DEFAULT_ORDER.slice())
+                : (Array.isArray(data.portalOrder) && data.portalOrder.length ? data.portalOrder.slice() : DEFAULT_ORDER.slice());
+            if (orderArr.indexOf('weather') === -1) orderArr.push('weather');
             const sectionMap = {
                 status: 'bathing-status-card',
                 notices: 'notices-section',
                 schedule: 'schedule-section',
+                weather: 'weather-section',
                 params: 'params-section',
                 laudo: 'laudo-section',
                 homeStock: 'home-stock-section',
@@ -604,6 +715,11 @@
             // Regras & Dicas
             document.getElementById('pool-rules-section')?.classList.toggle('hidden', !cfg.poolRules);
             document.getElementById('water-tips-section')?.classList.toggle('hidden', !cfg.waterTips);
+            const weatherSec = document.getElementById('weather-section');
+            if (weatherSec) {
+                weatherSec.classList.toggle('hidden', !cfg.weather);
+                if (cfg.weather) loadWeatherForecast(cli.address || '', comp.city || 'Joinville');
+            }
 
             // Histórico de Visitas
             document.getElementById('visits-section')?.classList.toggle('hidden', !cfg.visits);
